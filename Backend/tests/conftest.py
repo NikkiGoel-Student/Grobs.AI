@@ -1,6 +1,24 @@
 """
 Pytest configuration and shared fixtures for GrobsAI tests.
 """
+import os
+import tempfile
+
+# Keep test artifacts (uploaded files, vector cache, logs) out of the project tree.
+# Must run before any `app` import, since settings are read at import time.
+# Created once per test process: this module can be imported twice (by pytest as
+# `conftest` and by tests as `tests.conftest`) and both must share the same paths.
+if "GROBSAI_TEST_TMP" not in os.environ:
+    os.environ["GROBSAI_TEST_TMP"] = tempfile.mkdtemp(prefix="grobsai-tests-")
+_TEST_TMP = os.environ["GROBSAI_TEST_TMP"]
+_TEST_DB_URL = "sqlite:///" + os.path.join(_TEST_TMP, "test.db").replace("\\", "/")
+os.environ.setdefault("ENVIRONMENT", "testing")
+# Background tasks open their own sessions via SessionLocal: point the app at the test DB too
+os.environ["SQLALCHEMY_DATABASE_URL"] = _TEST_DB_URL
+os.environ["UPLOAD_DIR"] = os.path.join(_TEST_TMP, "uploads")
+os.environ["CHROMA_PERSIST_DIR"] = os.path.join(_TEST_TMP, "chroma_db")
+os.environ["LOG_FILE"] = ""
+
 import pytest
 import httpx
 
@@ -30,8 +48,8 @@ from app.core.config import settings
 settings.ENVIRONMENT = "testing"
 settings.SKIP_LLM_PARSING = False
 
-# Use in-memory SQLite for tests
-TEST_DATABASE_URL = "sqlite:///./test.db"
+# SQLite file in the per-run temp folder (shared with the app's own engine)
+TEST_DATABASE_URL = _TEST_DB_URL
 
 engine = create_engine(TEST_DATABASE_URL, connect_args={"check_same_thread": False})
 TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

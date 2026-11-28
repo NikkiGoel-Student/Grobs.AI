@@ -27,12 +27,14 @@ async def get_current_user(
             detail="Could not validate credentials",
             headers={"WWW-Authenticate": "Bearer"},
         )
-    
+
     user = db.query(User).filter(User.email == token_data.email).first()
-    if user is None:
+    if user is None or not user.is_active:
+        # Deactivated accounts lose access immediately, even with an unexpired token
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="User not found",
+            detail="Could not validate credentials",
+            headers={"WWW-Authenticate": "Bearer"},
         )
     return user
 
@@ -75,17 +77,17 @@ def get_user_resume(
     Raises 404 if not found or doesn't belong to user.
     """
     from app.models import Resume
-    
+
     resume = db.query(Resume).filter(
         Resume.id == resume_id,
         Resume.user_id == current_user.id
     ).first()
-    
+
     if resume is None:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Resume not found"
         )
-    
+
     return resume
 

@@ -240,54 +240,75 @@ def http_exception_from_grobs_exception(exc: GrobsAIException) -> HTTPException:
 
 # ==================== Exception Handlers ====================
 
+def _apply_cors_headers(request, response):
+    """
+    Add CORS headers to error responses produced outside CORSMiddleware
+    (unhandled exceptions are rendered by ServerErrorMiddleware, which sits outside it).
+    Only origins on the configured allowlist are reflected.
+    """
+    from app.core.config import settings
+
+    origin = request.headers.get("Origin", "")
+    if origin and origin.rstrip("/") in getattr(request.app.state, "cors_origins", settings.CORS_ORIGINS):
+        response.headers["Access-Control-Allow-Origin"] = origin
+        response.headers["Access-Control-Allow-Credentials"] = "true"
+        response.headers["Vary"] = "Origin"
+    return response
+
+
 def register_exception_handlers(app):
     """
     Register exception handlers with FastAPI app.
-    
+
     Args:
         app: FastAPI application instance
     """
     from fastapi import Request
     from fastapi.responses import JSONResponse
+    from starlette.exceptions import HTTPException as StarletteHTTPException
+    from app.core.config import settings
     from app.core.logging import get_logger
-    
+
     logger = get_logger(__name__)
-    
+
     @app.exception_handler(GrobsAIException)
     async def grobs_exception_handler(request: Request, exc: GrobsAIException):
         """Handle all GrobsAI custom exceptions."""
-        logger.warning(f"GrobsAI Exception: {exc.message}")
+        if exc.status_code >= 500:
+            logger.error(f"GrobsAI Exception on {request.method} {request.url.path}: {exc.message}")
+            content = exc.to_dict()
+            if settings.is_production:
+                content = {"error": exc.__class__.__name__, "message": "An unexpected error occurred", "details": {}}
+        else:
+            logger.warning(f"GrobsAI Exception: {exc.message}")
+            content = exc.to_dict()
+        response = JSONResponse(status_code=exc.status_code, content=content)
+        return _apply_cors_headers(request, response)
+
+    # Registered for Starlette's HTTPException so routing errors (404/405) are covered too;
+    # FastAPI's HTTPException is a subclass.
+    @app.exception_handler(StarletteHTTPException)
+    async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+        """Handle HTTPExceptions (including auth errors)."""
+        detail = exc.detail
+        if exc.status_code >= 500:
+            logger.error(f"HTTP {exc.status_code} on {request.method} {request.url.path}: {exc.detail}")
+            if settings.is_production:
+                # Never leak internal error text (str(e) from handlers) to clients in production
+                detail = "An unexpected error occurred"
+        else:
+            logger.info(f"HTTP Exception: {exc.status_code} - {exc.detail}")
         response = JSONResponse(
             status_code=exc.status_code,
-            content=exc.to_dict()
+            content={"detail": detail},
+            headers=getattr(exc, "headers", None) or None
         )
-        # Ensure CORS headers are present for cross-origin requests
-        origin = request.headers.get("Origin", "")
-        if origin:
-            response.headers["Access-Control-Allow-Origin"] = origin
-            response.headers["Access-Control-Allow-Credentials"] = "true"
-        return response
-    
-    @app.exception_handler(HTTPException)
-    async def http_exception_handler(request: Request, exc: HTTPException):
-        """Handle FastAPI HTTPExceptions (including auth errors)."""
-        logger.info(f"HTTP Exception: {exc.status_code} - {exc.detail}")
-        response = JSONResponse(
-            status_code=exc.status_code,
-            content={"detail": exc.detail},
-            headers=exc.headers if exc.headers else None
-        )
-        # Ensure CORS headers are present for cross-origin requests
-        origin = request.headers.get("Origin", "")
-        if origin:
-            response.headers["Access-Control-Allow-Origin"] = origin
-            response.headers["Access-Control-Allow-Credentials"] = "true"
-        return response
-    
+        return _apply_cors_headers(request, response)
+
     @app.exception_handler(Exception)
     async def general_exception_handler(request: Request, exc: Exception):
         """Handle unexpected exceptions."""
-        logger.error(f"Unhandled exception: {str(exc)}", exc_info=True)
+        logger.error(f"Unhandled exception on {request.method} {request.url.path}: {exc}", exc_info=True)
         response = JSONResponse(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             content={
@@ -296,10 +317,4 @@ def register_exception_handlers(app):
                 "details": {}
             }
         )
-        # Ensure CORS headers are present for cross-origin requests
-        origin = request.headers.get("Origin", "")
-        if origin:
-            response.headers["Access-Control-Allow-Origin"] = origin
-            response.headers["Access-Control-Allow-Credentials"] = "true"
-        return response
-
+        return _apply_cors_headers(request, response)

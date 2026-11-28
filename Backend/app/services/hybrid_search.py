@@ -57,31 +57,78 @@ class HybridSearchService:
                 
         return final_jobs
 
+    JOBS_COLLECTION = "jobs"
+
     async def _get_vector_results(self, query: str, limit: int) -> List[Dict[str, Any]]:
-        """Get semantic search results from ChromaDB."""
+        """Get semantic search results from the vector store ("jobs" collection)."""
+        from starlette.concurrency import run_in_threadpool
+
         try:
-            results = await vector_db_service.search_jobs_async(query, limit=limit)
-            return [{"id": int(res["id"]), "score": res.get("score", 0)} for res in results]
+            results = await run_in_threadpool(
+                vector_db_service.similarity_search, self.JOBS_COLLECTION, query, limit
+            )
+            out = []
+            for res in results or []:
+                try:
+                    out.append({"id": int(res.id), "score": res.score})
+                except (TypeError, ValueError):
+                    continue
+            return out
         except Exception as e:
-            logger.error(f"Vector search failed: {e}")
+            # An empty / missing collection is normal until jobs are indexed; keyword search still runs
+            logger.debug(f"Vector search unavailable: {e}")
             return []
 
     def _get_bm25_results(self, query: str, limit: int) -> List[Dict[str, Any]]:
-        """Get keyword search results from Postgres using Full-Text Search."""
-        try:
-            # Simple keyword matching for now, can be upgraded to tsvector
-            sql = text("""
-                SELECT id, ts_rank_cd(to_tsvector('english', title || ' ' || description), plainto_tsquery('english', :query)) AS rank
-                FROM jobs
-                WHERE to_tsvector('english', title || ' ' || description) @@ plainto_tsquery('english', :query)
-                ORDER BY rank DESC
-                LIMIT :limit
-            """)
-            results = self.db.execute(sql, {"query": query, "limit": limit}).fetchall()
-            return [{"id": res.id, "score": res.rank} for res in results]
-        except Exception as e:
-            logger.error(f"BM25 search failed: {e}")
+        """Keyword search: Postgres full-text search, or a portable keyword match elsewhere (SQLite)."""
+        if not query or not query.strip():
             return []
+        try:
+            if self.db.get_bind().dialect.name == "postgresql":
+                sql = text("""
+                    SELECT id, ts_rank_cd(doc, q) AS rank
+                    FROM jobs,
+                         to_tsvector('english', coalesce(title, '') || ' ' || coalesce(description, '')) AS doc,
+                         plainto_tsquery('english', :query) AS q
+                    WHERE doc @@ q
+                    ORDER BY rank DESC
+                    LIMIT :limit
+                """)
+                results = self.db.execute(sql, {"query": query, "limit": limit}).fetchall()
+                return [{"id": res.id, "score": float(res.rank)} for res in results]
+            return self._keyword_match(query, limit)
+        except Exception as e:
+            logger.error(f"Keyword search failed: {e}")
+            self.db.rollback()
+            return []
+
+    def _keyword_match(self, query: str, limit: int) -> List[Dict[str, Any]]:
+        """Rank jobs by how many query terms appear in the title (weighted) or description."""
+        import re
+        from sqlalchemy import or_
+
+        terms = list(dict.fromkeys(t for t in re.findall(r"[a-z0-9+#.]{2,}", query.lower())))[:20]
+        if not terms:
+            return []
+        conditions = []
+        for t in terms:
+            pattern = f"%{t}%"
+            conditions.append(Job.title.ilike(pattern))
+            conditions.append(Job.description.ilike(pattern))
+        candidates = (
+            self.db.query(Job.id, Job.title, Job.description)
+            .filter(or_(*conditions))
+            .limit(500)
+            .all()
+        )
+        scored = []
+        for job_id, title, description in candidates:
+            title_l, desc_l = (title or "").lower(), (description or "").lower()
+            score = sum(2.0 if t in title_l else 0.0 for t in terms) + sum(1.0 for t in terms if t in desc_l)
+            if score:
+                scored.append({"id": job_id, "score": score})
+        scored.sort(key=lambda r: r["score"], reverse=True)
+        return scored[:limit]
 
     def _to_dict(self, job: Job) -> Dict[str, Any]:
         return {

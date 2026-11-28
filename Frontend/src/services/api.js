@@ -1,6 +1,25 @@
 import axios from 'axios';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+// Empty string = same origin (production build served behind the nginx /api proxy).
+// Unset = local backend for development.
+const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+
+const clearSession = () => {
+  localStorage.removeItem('token');
+  localStorage.removeItem('refresh_token');
+  localStorage.removeItem('user');
+};
+
+const redirectToLogin = () => {
+  if (window.location.pathname !== '/login') {
+    window.location.href = '/login';
+  }
+};
+
+// Single in-flight refresh shared by all requests that hit a 401 at the same time.
+// The backend rotates refresh tokens (each one is single-use), so parallel refreshes
+// would invalidate each other and log the user out.
+let refreshPromise = null;
 
 const api = axios.create({
   baseURL: API_URL,
@@ -31,15 +50,11 @@ api.interceptors.response.use(
     const originalRequest = error.config;
 
     // If the error is 401 and not already retried
-    if (error.response && error.response.status === 401 && !originalRequest._retry) {
+    if (error.response && error.response.status === 401 && originalRequest && !originalRequest._retry) {
       if (originalRequest.url === '/api/auth/token' || originalRequest.url === '/api/auth/refresh') {
         // If login or refresh failed, just logout
-        localStorage.removeItem('token');
-        localStorage.removeItem('refresh_token');
-        localStorage.removeItem('user');
-        if (window.location.pathname !== '/login') {
-          window.location.href = '/login';
-        }
+        clearSession();
+        redirectToLogin();
         return Promise.reject(error);
       }
 
@@ -48,20 +63,27 @@ api.interceptors.response.use(
 
       if (refreshToken) {
         try {
-          const response = await authAPI.refreshToken(refreshToken);
-          const { access_token } = response.data;
-          
-          localStorage.setItem('token', access_token);
-          api.defaults.headers.Authorization = `Bearer ${access_token}`;
-          originalRequest.headers.Authorization = `Bearer ${access_token}`;
-          
+          if (!refreshPromise) {
+            refreshPromise = authAPI.refreshToken(refreshToken)
+              .then((response) => {
+                const { access_token, refresh_token } = response.data;
+                localStorage.setItem('token', access_token);
+                // The old refresh token is now revoked server-side: keep the rotated one
+                if (refresh_token) {
+                  localStorage.setItem('refresh_token', refresh_token);
+                }
+                return access_token;
+              })
+              .finally(() => {
+                refreshPromise = null;
+              });
+          }
+          const accessToken = await refreshPromise;
+          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
           return api(originalRequest);
         } catch (refreshError) {
-          // Refresh failed
-          localStorage.removeItem('token');
-          localStorage.removeItem('refresh_token');
-          localStorage.removeItem('user');
-          window.location.href = '/login';
+          clearSession();
+          redirectToLogin();
           return Promise.reject(refreshError);
         }
       }
@@ -110,10 +132,6 @@ export const resumeAPI = {
     formData.append('file', file);
     if (title) formData.append('title', title);
     if (targetRole) formData.append('target_role', targetRole);
-    // Debug: log FormData contents
-    for (let pair of formData.entries()) {
-      console.log('FormData:', pair[0], pair[1]);
-    }
     // Do NOT set Content-Type manually; Axios will handle it for FormData
     return api.post('/api/resumes/upload', formData);
   },

@@ -3,7 +3,7 @@ Job Schemas
 
 Pydantic models for job endpoints.
 """
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 from typing import Optional, List, Any, Union
 from datetime import datetime
 
@@ -81,6 +81,31 @@ class JobResponse(BaseModel):
 
     class Config:
         from_attributes = True
+
+    @model_validator(mode="before")
+    @classmethod
+    def _fill_legacy_fields(cls, data: Any) -> Any:
+        """
+        Jobs carry both current columns (title, company, description) and legacy ones
+        (job_title, company_name, job_description). Fall back to the current columns so a
+        job saved with only those doesn't fail validation for the whole list.
+        """
+        fallbacks = {"job_title": "title", "company_name": "company", "job_description": "description"}
+        if isinstance(data, dict):
+            for legacy, current in fallbacks.items():
+                if data.get(legacy) is None and data.get(current) is not None:
+                    data = {**data, legacy: data[current]}
+            return data
+        if any(getattr(data, legacy, None) is None and getattr(data, current, None) is not None
+               for legacy, current in fallbacks.items()):
+            values = {name: getattr(data, name, None) for name in cls.model_fields}
+            for legacy, current in fallbacks.items():
+                if values.get(legacy) is None:
+                    values[legacy] = getattr(data, current, None)
+            if hasattr(data, "skills") and "skills" in cls.model_fields:
+                values["skills"] = data.skills
+            return values
+        return data
 
 
 class JobDetailResponse(JobResponse):

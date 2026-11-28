@@ -84,6 +84,6 @@ class TestProtectedRoutes:
             "password": "TestPassword123!"
         })
         refresh_token = login_res.json().get("refresh_token", "")
-        res = client.post(f"/api/auth/logout?refresh_token={refresh_token}",
+        res = client.post("/api/auth/logout", json={"refresh_token": refresh_token},
                           headers=auth_headers)
         assert res.status_code == 200

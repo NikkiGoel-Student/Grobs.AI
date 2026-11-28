@@ -14,65 +14,52 @@ from app.services.resume_service.resume_pipeline import ResumePipelineService
 from app.services.resume_service.resume_manager import ResumeManager
 from app.services.resume_service.optimizer import ResumeOptimizer
 
+def _run_full_pipeline(resume_id: int, user_id: int) -> None:
+    """Full resume pipeline (parse -> embed -> ATS -> match). Raises on failure."""
+    import asyncio
+    from app.models.resume import Resume
+
+    db = SessionLocal()
+    try:
+        resume = db.query(Resume).filter(Resume.id == resume_id, Resume.user_id == user_id).first()
+        if not resume or not resume.file_path:
+            raise ValueError(f"Resume {resume_id} not found or no file_path")
+
+        pipeline = ResumePipelineService(db)
+        # process_resume_upload is async; tasks run in a sync context (Celery worker or threadpool)
+        result = asyncio.run(pipeline.process_resume_upload(resume_id, resume.file_path, user_id))
+
+        if not result.get("success"):
+            raise ValueError(f"Pipeline failed: {result.get('errors')}")
+        logger.info(f"Pipeline complete for resume {resume_id}")
+    finally:
+        db.close()
+
+
+def run_full_pipeline_in_process(resume_id: int, user_id: int) -> None:
+    """
+    In-process fallback (FastAPI BackgroundTasks) when no Celery broker is reachable.
+    Failures are logged, never raised: there is no caller to receive them and no broker to retry with.
+    """
+    logger.info(f"Running resume pipeline in-process for resume {resume_id}")
+    try:
+        _run_full_pipeline(resume_id, user_id)
+    except Exception as e:
+        logger.error(f"In-process pipeline failed for resume {resume_id}: {e}", exc_info=True)
+
+
 if celery:
     @celery.task(bind=True, name='resume_worker.process_full_pipeline', max_retries=3)
     def process_resume_full_pipeline(self, resume_id: int, user_id: int):
-        """Celery task: Full resume pipeline (parse → embed → ATS → match)."""
-        db = SessionLocal()
+        """Celery task: Full resume pipeline, retried on failure."""
+        logger.info(f"Celery task: Starting full pipeline for resume {resume_id}")
         try:
-            logger.info(f"Celery task: Starting full pipeline for resume {resume_id}")
-            
-            from app.models.resume import Resume
-            resume = db.query(Resume).filter(Resume.id == resume_id, Resume.user_id == user_id).first()
-            if not resume or not resume.file_path:
-                raise ValueError(f"Resume {resume_id} not found or no file_path")
-            
-            pipeline = ResumePipelineService(db)
-            # Use await because process_resume_upload is async, 
-            # but since this is a Celery task (which is usually sync-run by the worker unless using an async worker),
-            # we might need to run it in a loop if it was async.
-            # Actually, the original code called it like result = pipeline.process_resume_upload(...) which suggested it might have been sync or they were missing await.
-            # Let's check if we should use an event loop.
-            import asyncio
-            result = asyncio.run(pipeline.process_resume_upload(resume_id, resume.file_path, user_id))
-            
-            if result.get("success"):
-                logger.info(f"Pipeline complete for resume {resume_id}")
-            else:
-                logger.error(f"Pipeline failed for resume {resume_id}: {result.get('errors')}")
-                raise ValueError(f"Pipeline failed: {result.get('errors')}")
+            _run_full_pipeline(resume_id, user_id)
         except Exception as e:
             logger.error(f"Pipeline Celery task failed for resume {resume_id}: {str(e)}")
-            raise self.retry(exc=e)
-        finally:
-            db.close()
+            raise self.retry(exc=e, countdown=30)
 else:
-    def process_resume_full_pipeline(resume_id: int, user_id: int):
-        """Sync fallback: Full resume pipeline (parse → embed → ATS → match)."""
-        logger.warning(f"Celery unavailable. Running sync fallback for resume {resume_id}")
-        db = SessionLocal()
-        try:
-            logger.info(f"Sync pipeline: Starting full pipeline for resume {resume_id}")
-            
-            from app.models.resume import Resume
-            resume = db.query(Resume).filter(Resume.id == resume_id, Resume.user_id == user_id).first()
-            if not resume or not resume.file_path:
-                raise ValueError(f"Resume {resume_id} not found or no file_path")
-            
-            pipeline = ResumePipelineService(db)
-            import asyncio
-            result = asyncio.run(pipeline.process_resume_upload(resume_id, resume.file_path, user_id))
-            
-            if result.get("success"):
-                logger.info(f"Sync pipeline complete for resume {resume_id}")
-            else:
-                logger.error(f"Sync pipeline failed for resume {resume_id}: {result.get('errors')}")
-                raise ValueError(f"Pipeline failed: {result.get('errors')}")
-        except Exception as e:
-            logger.error(f"Sync pipeline failed for resume {resume_id}: {str(e)}")
-            raise
-        finally:
-            db.close()
+    process_resume_full_pipeline = run_full_pipeline_in_process
 
 
 def process_resume_parsing(resume_id: int, user_id: int):
@@ -149,14 +136,15 @@ if not celery:
                 loop = asyncio.get_running_loop()
                 # Run sync function in threadpool to avoid blocking event loop
                 # This also allows the internal asyncio.run() to work
-                return loop.run_in_executor(None, func, *args, **kwargs)
+                import functools
+                return loop.run_in_executor(None, functools.partial(func, *args, **kwargs))
             except RuntimeError:
                 # No loop running, just call sync
                 return func(*args, **kwargs)
         func.delay = delay
         return func
 
-    process_resume_full_pipeline = add_delay_mock(process_resume_full_pipeline)
+    process_resume_full_pipeline = add_delay_mock(run_full_pipeline_in_process)
     process_resume_parsing = add_delay_mock(process_resume_parsing)
     process_ats_analysis = add_delay_mock(process_ats_analysis)
     process_resume_optimization = add_delay_mock(process_resume_optimization)

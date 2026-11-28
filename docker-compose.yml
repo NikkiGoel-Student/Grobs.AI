@@ -1,0 +1,98 @@
+# GrobsAI production stack.
+#   cp .env.example .env    # fill in the secrets
+#   docker compose up -d --build
+# The app is then served on http://localhost:${HTTP_PORT:-8080} (put TLS in front of it).
+
+x-backend-env: &backend-env
+  ENVIRONMENT: production
+  SQLALCHEMY_DATABASE_URL: postgresql://grobs:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@db:5432/grobsai
+  REDIS_URL: redis://redis:6379/0
+  CELERY_BROKER_URL: redis://redis:6379/1
+  CELERY_RESULT_BACKEND: redis://redis:6379/2
+
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: grobsai
+      POSTGRES_USER: grobs
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grobs -d grobsai"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  backend:
+    build: ./Backend
+    image: grobsai-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "1"
+    volumes:
+      - uploads:/app/uploads
+      - chroma_data:/app/chroma_db
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8000/health/ready"]
+      interval: 30s
+      timeout: 5s
+      start_period: 90s
+      retries: 3
+
+  worker:
+    image: grobsai-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "0"
+    command: ["celery", "-A", "app.workers.celery_app:celery", "worker", "-Q", "high,default,low", "--loglevel=INFO", "--concurrency=2"]
+    # Shares uploaded files with the API (local storage provider)
+    volumes:
+      - uploads:/app/uploads
+      - chroma_data:/app/chroma_db
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+
+  frontend:
+    build:
+      context: ./Frontend
+      args:
+        VITE_API_URL: ""
+    restart: unless-stopped
+    ports:
+      - "${HTTP_PORT:-8080}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+
+volumes:
+  postgres_data:
+  redis_data:
+  uploads:
+  chroma_data:

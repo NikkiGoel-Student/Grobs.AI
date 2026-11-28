@@ -1,4 +1,7 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
+import logging
+import stripe
+from app.core.config import settings
 from sqlalchemy.orm import Session
 from typing import List
 
@@ -9,6 +12,7 @@ from app.utils.dependencies import get_current_user
 from app.schemas.subscription import SubscriptionPlan, SubscriptionInfo
 
 router = APIRouter(prefix="/api/subscriptions", tags=["Subscriptions"])
+logger = logging.getLogger(__name__)
 
 @router.get("/plans", response_model=List[SubscriptionPlan])
 async def get_plans(db: Session = Depends(get_db)):
@@ -22,7 +26,7 @@ async def get_my_subscription(
 ):
     """Get the current user's active subscription."""
     subscription, plan = SubscriptionService.get_user_subscription(db, current_user.id)
-    
+
     if not subscription:
         return SubscriptionInfo(
             subscription=None,
@@ -30,9 +34,9 @@ async def get_my_subscription(
             features=[],
             is_active=False
         )
-    
+
     features = plan.features.split(",") if plan and plan.features else []
-    
+
     return SubscriptionInfo(
         subscription=subscription,
         plan=plan,
@@ -52,3 +56,24 @@ async def subscribe_to_plan(
         "message": "Subscription created successfully",
         **result
     }
+
+
+@router.post("/webhook", include_in_schema=False)
+async def stripe_webhook(request: Request, db: Session = Depends(get_db)):
+    """
+    Stripe webhook receiver. Configure the endpoint in the Stripe dashboard and set
+    STRIPE_WEBHOOK_SECRET. Events are verified against their signature before use.
+    """
+    if not settings.STRIPE_WEBHOOK_SECRET:
+        raise HTTPException(status_code=503, detail="Webhook not configured")
+
+    payload = await request.body()
+    signature = request.headers.get("stripe-signature", "")
+    try:
+        event = stripe.Webhook.construct_event(payload, signature, settings.STRIPE_WEBHOOK_SECRET)
+    except (ValueError, stripe.error.SignatureVerificationError):
+        logger.warning("Rejected Stripe webhook with invalid payload or signature")
+        raise HTTPException(status_code=400, detail="Invalid webhook")
+
+    SubscriptionService.handle_stripe_event(db, event)
+    return {"received": True}

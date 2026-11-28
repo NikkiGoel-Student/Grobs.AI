@@ -44,21 +44,21 @@ def generate_strong_password(length: int = 16) -> str:
     """
     Generate a cryptographically strong random password.
     Guarantees at least one lowercase, one uppercase, one digit, and one special character.
-    
+
     Args:
         length: Password length (minimum 8 recommended)
-        
+
     Returns:
         Random password string
     """
     if length < 4:
         length = 4
-        
+
     lowercase = "abcdefghijklmnopqrstuvwxyz"
     uppercase = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
     digits = "0123456789"
     special = "!@#$%^&*"
-    
+
     # Ensure at least one of each
     password = [
         secrets.choice(lowercase),
@@ -66,14 +66,14 @@ def generate_strong_password(length: int = 16) -> str:
         secrets.choice(digits),
         secrets.choice(special)
     ]
-    
+
     # Fill the rest
     alphabet = lowercase + uppercase + digits + special
     password += [secrets.choice(alphabet) for _ in range(length - 4)]
-    
+
     # Shuffle the result
     secrets.SystemRandom().shuffle(password)
-    
+
     return ''.join(password)
 
 
@@ -120,14 +120,93 @@ class TokenPayload(BaseModel):
     user_id: Optional[int] = None
 
 
-# ==================== In-Memory Token Store ====================
+# ==================== Token Store ====================
+#
+# Refresh tokens (for rotation/revocation) and revoked access tokens must be shared by
+# every API worker and survive restarts, so production uses Redis (REDIS_URL).
+# Without REDIS_URL (local development / tests) a per-process in-memory store is used.
 
-# In-memory refresh token store (use Redis in production)
-# Format: {token_hash: {user_id, email, created_at, expires_at}}
-_refresh_tokens: Dict[str, Dict] = {}
+import logging
+import time
 
-# Blocklisted tokens (use Redis in production)
-_blocklisted_tokens: set = set()
+_store_logger = logging.getLogger(__name__)
+
+
+class _MemoryTokenStore:
+    """Per-process store with TTLs. Development/testing only."""
+
+    def __init__(self):
+        self._data: Dict[str, float] = {}
+
+    def add(self, key: str, ttl_seconds: int) -> None:
+        self._data[key] = time.time() + max(int(ttl_seconds), 1)
+
+    def exists(self, key: str) -> bool:
+        expires_at = self._data.get(key)
+        if expires_at is None:
+            return False
+        if expires_at < time.time():
+            self._data.pop(key, None)
+            return False
+        return True
+
+    def delete(self, key: str) -> bool:
+        return self._data.pop(key, None) is not None
+
+    def cleanup(self) -> None:
+        now = time.time()
+        for key in [k for k, exp in self._data.items() if exp < now]:
+            self._data.pop(key, None)
+
+
+class _RedisTokenStore:
+    """Redis-backed store; keys expire automatically with the token."""
+
+    def __init__(self, url: str):
+        import redis
+        self._redis = redis.Redis.from_url(url, socket_timeout=3, socket_connect_timeout=3)
+
+    def add(self, key: str, ttl_seconds: int) -> None:
+        self._redis.set(key, b"1", ex=max(int(ttl_seconds), 1))
+
+    def exists(self, key: str) -> bool:
+        return bool(self._redis.exists(key))
+
+    def delete(self, key: str) -> bool:
+        return bool(self._redis.delete(key))
+
+    def cleanup(self) -> None:
+        pass  # Redis expires keys itself
+
+
+def _create_token_store():
+    if settings.REDIS_URL:
+        _store_logger.info("Using Redis token store")
+        return _RedisTokenStore(settings.REDIS_URL)
+    if settings.is_production:
+        raise RuntimeError("REDIS_URL must be set in production for token storage")
+    return _MemoryTokenStore()
+
+
+_token_store = _create_token_store()
+
+_REFRESH_PREFIX = "grobs:auth:refresh:"
+_BLOCKLIST_PREFIX = "grobs:auth:revoked:"
+
+
+def _token_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def _seconds_until(exp: Optional[int]) -> int:
+    if not exp:
+        return ACCESS_TOKEN_EXPIRE_MINUTES * 60
+    return max(int(exp - datetime.now(timezone.utc).timestamp()), 1)
+
+
+def _password_fingerprint(hashed_password: str) -> str:
+    """Short digest of the current password hash; changes whenever the password changes."""
+    return hashlib.sha256(hashed_password.encode()).hexdigest()[:16]
 
 
 # ==================== Access Token Functions ====================
@@ -138,11 +217,11 @@ def create_access_token(
 ) -> str:
     """
     Create a JWT access token.
-    
+
     Args:
         data: Data to encode in the token (typically {"sub": email})
         expires_delta: Optional custom expiration time
-        
+
     Returns:
         Encoded JWT token string
     """
@@ -162,28 +241,28 @@ def create_access_token(
 def decode_access_token(token: str) -> Optional[TokenData]:
     """
     Decode an access token.
-    
+
     Args:
         token: JWT token string
-        
+
     Returns:
         TokenData if valid, None otherwise
     """
     try:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         email: str = payload.get("sub")
-        token_type: str = payload.get("token_type", "access")
-        
+        token_type = payload.get("token_type")
+
+        # Require an explicit access type so password-reset / verification tokens
+        # (signed with the same key) can never be used as bearer tokens.
         if email is None or token_type != "access":
             return None
-            
-        # Check if token is blocklisted
-        token_hash = hashlib.sha256(token.encode()).hexdigest()
-        if token_hash in _blocklisted_tokens:
+
+        if _token_store.exists(_BLOCKLIST_PREFIX + _token_hash(token)):
             return None
-            
-        return TokenData(email=email, token_type=token_type)
-        
+
+        return TokenData(email=email, token_type=token_type, user_id=payload.get("user_id"))
+
     except (JWTError, ExpiredSignatureError):
         return None
 
@@ -193,10 +272,10 @@ def decode_access_token(token: str) -> Optional[TokenData]:
 def create_refresh_token(data: dict) -> str:
     """
     Create a JWT refresh token with rotation support.
-    
+
     Args:
         data: Data to encode (must include "sub" with user email)
-        
+
     Returns:
         Encoded refresh token string
     """
@@ -208,44 +287,37 @@ def create_refresh_token(data: dict) -> str:
         "jti": secrets.token_hex(16)  # Add unique ID for token uniqueness
     })
     encoded_jwt = jwt.encode(to_encode, REFRESH_SECRET_KEY, algorithm=ALGORITHM)
-    
-    # Store token metadata for rotation tracking
-    token_hash = hashlib.sha256(encoded_jwt.encode()).hexdigest()
-    _refresh_tokens[token_hash] = {
-        "user_id": data.get("user_id"),
-        "email": data.get("sub"),
-        "created_at": datetime.now(timezone.utc).isoformat(),
-        "expires_at": expire.isoformat()
-    }
-    
+
+    # Track issued refresh tokens so they can be rotated / revoked
+    _token_store.add(_REFRESH_PREFIX + _token_hash(encoded_jwt), REFRESH_TOKEN_EXPIRE_DAYS * 86400)
+
     return encoded_jwt
 
 
 def decode_refresh_token(token: str) -> Optional[TokenData]:
     """
     Decode a refresh token.
-    
+
     Args:
         token: Refresh token string
-        
+
     Returns:
         TokenData if valid, None otherwise
     """
     try:
         payload = jwt.decode(token, REFRESH_SECRET_KEY, algorithms=[ALGORITHM])
         email: str = payload.get("sub")
-        token_type: str = payload.get("token_type", "refresh")
-        
+        token_type = payload.get("token_type")
+
         if email is None or token_type != "refresh":
             return None
-            
-        # Verify token exists in store
-        token_hash = hashlib.sha256(token.encode()).hexdigest()
-        if token_hash not in _refresh_tokens:
+
+        # Token must still be in the store (not rotated or revoked)
+        if not _token_store.exists(_REFRESH_PREFIX + _token_hash(token)):
             return None
-            
-        return TokenData(email=email, token_type=token_type)
-        
+
+        return TokenData(email=email, token_type=token_type, user_id=payload.get("user_id"))
+
     except (JWTError, ExpiredSignatureError):
         return None
 
@@ -253,16 +325,16 @@ def decode_refresh_token(token: str) -> Optional[TokenData]:
 def create_token_pair(data: dict) -> TokenPair:
     """
     Create both access and refresh tokens.
-    
+
     Args:
         data: Data to encode (must include "sub" and "user_id")
-        
+
     Returns:
         TokenPair with both tokens
     """
     access_token = create_access_token(data)
     refresh_token = create_refresh_token(data)
-    
+
     return TokenPair(
         access_token=access_token,
         refresh_token=refresh_token,
@@ -277,26 +349,26 @@ def rotate_refresh_token(old_token: str, data: dict) -> Optional[TokenPair]:
     """
     Rotate refresh token - invalidate old token and issue new one.
     This provides security against token theft.
-    
+
     Args:
         old_token: The current refresh token
         data: Data for the new token
-        
+
     Returns:
         New TokenPair if successful, None otherwise
     """
     try:
         # Verify old token
-        payload = jwt.decode(old_token, REFRESH_SECRET_KEY, algorithms=[ALGORITHM])
-        
-        # Invalidate old token
-        token_hash = hashlib.sha256(old_token.encode()).hexdigest()
-        if token_hash in _refresh_tokens:
-            del _refresh_tokens[token_hash]
-        
+        jwt.decode(old_token, REFRESH_SECRET_KEY, algorithms=[ALGORITHM])
+
+        # Invalidate old token. If it was already gone, another request rotated it first
+        # (or it was revoked) - refuse, so a stolen token can only be used once.
+        if not _token_store.delete(_REFRESH_PREFIX + _token_hash(old_token)):
+            return None
+
         # Create new token pair
         return create_token_pair(data)
-        
+
     except (JWTError, ExpiredSignatureError):
         return None
 
@@ -304,19 +376,15 @@ def rotate_refresh_token(old_token: str, data: dict) -> Optional[TokenPair]:
 def revoke_refresh_token(token: str) -> bool:
     """
     Manually revoke a refresh token.
-    
+
     Args:
         token: Refresh token to revoke
-        
+
     Returns:
         True if token was revoked, False otherwise
     """
     try:
-        token_hash = hashlib.sha256(token.encode()).hexdigest()
-        if token_hash in _refresh_tokens:
-            del _refresh_tokens[token_hash]
-            return True
-        return False
+        return _token_store.delete(_REFRESH_PREFIX + _token_hash(token))
     except Exception:
         return False
 
@@ -324,16 +392,19 @@ def revoke_refresh_token(token: str) -> bool:
 def revoke_access_token(token: str) -> bool:
     """
     Revoke an access token by adding it to the blocklist.
-    
+
     Args:
         token: Access token to revoke
-        
+
     Returns:
         True if token was revoked
     """
     try:
-        token_hash = hashlib.sha256(token.encode()).hexdigest()
-        _blocklisted_tokens.add(token_hash)
+        try:
+            exp = jwt.get_unverified_claims(token).get("exp")
+        except Exception:
+            exp = None
+        _token_store.add(_BLOCKLIST_PREFIX + _token_hash(token), _seconds_until(exp))
         return True
     except Exception:
         return False
@@ -342,42 +413,35 @@ def revoke_access_token(token: str) -> bool:
 def is_token_revoked(token: str) -> bool:
     """
     Check if a token has been revoked.
-    
+
     Args:
         token: Token to check
-        
+
     Returns:
         True if revoked, False otherwise
     """
     try:
-        token_hash = hashlib.sha256(token.encode()).hexdigest()
-        return token_hash in _blocklisted_tokens
+        return _token_store.exists(_BLOCKLIST_PREFIX + _token_hash(token))
     except Exception:
         return True  # Assume revoked on error for security
 
 
 def cleanup_expired_tokens():
-    """Clean up expired tokens from the store."""
-    now = datetime.now(timezone.utc).isoformat()
-    
-    # Clean expired refresh tokens
-    expired = [
-        hash_val for hash_val, data in _refresh_tokens.items()
-        if data.get("expires_at", "") < now
-    ]
-    for hash_val in expired:
-        del _refresh_tokens[hash_val]
+    """Clean up expired tokens from the store (no-op for Redis)."""
+    _token_store.cleanup()
 
 
 # ==================== Password Reset Tokens ====================
 
-def create_password_reset_token(email: str) -> str:
+def create_password_reset_token(email: str, hashed_password: Optional[str] = None) -> str:
     """
     Create a password reset token.
-    
+
     Args:
         email: User's email address
-        
+        hashed_password: The user's current password hash. When given, the token is
+            bound to it and stops working once the password changes (single use).
+
     Returns:
         Password reset token
     """
@@ -386,16 +450,20 @@ def create_password_reset_token(email: str) -> str:
         "type": "password_reset",
         "exp": datetime.now(timezone.utc) + timedelta(hours=1)  # 1 hour expiry
     }
+    if hashed_password:
+        data["pwd"] = _password_fingerprint(hashed_password)
     return jwt.encode(data, SECRET_KEY, algorithm=ALGORITHM)
 
 
-def verify_password_reset_token(token: str) -> Optional[str]:
+def verify_password_reset_token(token: str, current_hashed_password: Optional[str] = None) -> Optional[str]:
     """
     Verify a password reset token.
-    
+
     Args:
         token: Password reset token
-        
+        current_hashed_password: When given, the token must have been issued for this
+            password hash (i.e. the password has not been changed since).
+
     Returns:
         Email if valid, None otherwise
     """
@@ -403,6 +471,9 @@ def verify_password_reset_token(token: str) -> Optional[str]:
         payload = jwt.decode(token, SECRET_KEY, algorithms=[ALGORITHM])
         if payload.get("type") != "password_reset":
             return None
+        if current_hashed_password is not None:
+            if payload.get("pwd") != _password_fingerprint(current_hashed_password):
+                return None
         return payload.get("sub")
     except (JWTError, ExpiredSignatureError):
         return None
@@ -413,10 +484,10 @@ def verify_password_reset_token(token: str) -> Optional[str]:
 def create_email_verification_token(email: str) -> str:
     """
     Create an email verification token.
-    
+
     Args:
         email: User's email address
-        
+
     Returns:
         Email verification token
     """
@@ -431,10 +502,10 @@ def create_email_verification_token(email: str) -> str:
 def verify_email_verification_token(token: str) -> Optional[str]:
     """
     Verify an email verification token.
-    
+
     Args:
         token: Email verification token
-        
+
     Returns:
         Email if valid, None otherwise
     """
@@ -452,10 +523,10 @@ def verify_email_verification_token(token: str) -> Optional[str]:
 def get_token_expiry(token_type: str = "access") -> datetime:
     """
     Get the expiration datetime for a token type.
-    
+
     Args:
         token_type: Type of token ("access" or "refresh")
-        
+
     Returns:
         Expiration datetime
     """

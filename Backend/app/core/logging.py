@@ -83,7 +83,10 @@ def setup_logging(
     console_handler.setFormatter(console_formatter)
     root_logger.addHandler(console_handler)
     
-    # File handler (rotating)
+    # File handler (rotating) — skipped when LOG_FILE is empty (stdout-only, e.g. containers)
+    if not file_path:
+        _quiet_third_party()
+        return root_logger
     try:
         # Ensure log directory exists
         log_path = Path(file_path)
@@ -107,13 +110,16 @@ def setup_logging(
     except (OSError, PermissionError) as e:
         root_logger.warning(f"Could not create file handler: {e}")
     
-    # Set third-party loggers to WARNING to reduce noise
+    _quiet_third_party()
+    return root_logger
+
+
+def _quiet_third_party() -> None:
+    """Set third-party loggers to WARNING to reduce noise."""
     logging.getLogger("uvicorn").setLevel(logging.WARNING)
     logging.getLogger("fastapi").setLevel(logging.WARNING)
     logging.getLogger("sqlalchemy").setLevel(logging.WARNING)
     logging.getLogger("celery").setLevel(logging.WARNING)
-    
-    return root_logger
 
 
 def get_logger(name: str) -> logging.Logger:

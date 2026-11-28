@@ -1,0 +1,86 @@
+# Decisions
+
+Accepted decisions are not re-argued (CLAUDE.md §6). To change one, add a new entry that
+supersedes it. **Proposed** entries need a human to change the status to *Accepted* (or reject)
+before work that depends on them starts.
+
+Format: `D-xxx · Title · Status · Date` → context, decision, consequences.
+
+---
+
+### D-001 · Keep the stack, refactor internally (strangler pattern) · Proposed · 2026-11-28
+**Context:** Audit shows failures come from internal structure, not from FastAPI/React/Postgres.
+**Decision:** No rewrite. New code in `Backend/app/modules/*`; each task switches one path over
+and deletes the old one.
+**Consequences:** App stays runnable throughout; old and new code coexist for a few weeks.
+
+### D-002 · LLM provider: Anthropic, added later · Accepted · 2026-11-28
+**Context:** Every AI feature is broken without a key. Code supports Gemini, OpenAI and Anthropic.
+**Decision:** The single provider is **Anthropic (Claude)**, through `app/ai/` using the official
+`anthropic` SDK. Tokens will be bought later, so AI work lives in Phase AI (ROADMAP), after
+the no-AI product is complete (D-013). Gemini/OpenAI code paths are removed when the gateway
+lands. Model choice and monthly budget are decided at the start of Phase AI, measured on the
+golden set (accuracy and cost per parse).
+
+### D-013 · The product is complete without AI; AI is an upgrade · Accepted · 2026-11-28
+**Context:** The owner wants the app to work almost perfectly before AI tokens are bought.
+**Decision:** Every core journey (upload → parse → review → edit → score → export, job search
+and matching, application tracking, interview practice, billing) works with **no AI key**, using
+deterministic code. AI later improves quality (parsing accuracy, rewrite suggestions, interview
+feedback, chat); it never becomes required for the core.
+**Consequences:**
+- The rule-based parser becomes the primary engine for now and gets a real accuracy target on the
+  golden set, plus a **review screen** where users confirm low-confidence fields — that is how the
+  no-AI product gets close to perfect for the user.
+- Features that only make sense with AI (free-form chat, written answer feedback) are hidden
+  or shown as "coming soon" until Phase AI — never faked (D-007).
+- The AI gateway still defines the status contract now (`available()` + `unavailable` state) so
+  turning AI on later is a configuration change, not a rewrite.
+
+### D-003 · Canonical resume schema based on JSON Resume · Proposed · 2026-11-28
+**Decision:** One Pydantic model `ResumeDocument` (basics, work, education, projects, skills,
+certificates, awards, languages) modelled on the JSON Resume schema, plus our metadata
+(`source`, `confidence` per section). Stored as one encrypted JSON column; relational tables
+(`experience`, `education`, …) are dropped or kept only as derived read models.
+**Consequences:** Parser, API, editor, preview and PDF share one shape; the three frontend
+mappers are deleted.
+
+### D-004 · PostgreSQL + pgvector everywhere; drop SQLite and Chroma · Proposed · 2026-11-28
+**Decision:** Dev, test-integration and prod all use Postgres 16 with pgvector
+(`docker-compose.dev.yml`). Unit tests may keep SQLite only where no vector or JSON operators are used.
+
+### D-005 · Redis + Celery worker are required in development · Proposed · 2026-11-28
+**Context:** The in-process fallback hid a 60 s pipeline and a 4 s failed Redis probe per request.
+**Decision:** Remove the fallback outside tests. App fails fast on startup if Redis is missing.
+
+### D-006 · fastembed instead of sentence-transformers/PyTorch · Proposed · 2026-11-28
+**Decision:** One embedding model, loaded once per worker, via fastembed (ONNX). Remove `torch`
+and `sentence-transformers` from requirements.
+**Consequences:** Existing vectors must be recomputed (one-off task). Model name stored per vector.
+
+### D-007 · Honest states over fallbacks · Proposed · 2026-11-28
+**Decision:** Every AI result carries `status` (`ok | degraded | unavailable | failed`) and
+`reason`. Fabricated values (random scores, calibrated accuracy, hardcoded health, generic
+optimizer additions) are deleted. See CLAUDE.md §3.
+
+### D-008 · Remove PyMuPDF (AGPL) · Proposed · 2026-11-28
+**Decision:** Use pdfplumber + pypdfium2. Re-add PyMuPDF only with a commercial licence.
+
+### D-009 · Same HTML for preview and PDF (WeasyPrint) · Proposed · 2026-11-28
+**Decision:** Server renders templates to HTML; the preview shows that HTML; PDF export runs
+WeasyPrint on the same HTML. `window.print()` is removed.
+
+### D-010 · Server-Sent Events for live updates · Proposed · 2026-11-28
+**Decision:** SSE for pipeline progress, notifications and streamed chat. The unused WebSocket
+router is removed.
+
+### D-011 · Scope cuts for v1 · **Proposed — needs confirmation** · 2026-11-28
+**Decision:** Remove from v1: Evaluation page (becomes a developer script), "ML"/XGBoost
+hire-ability index, Pinecone/Weaviate/GCS integrations, i18n. Keep calendar as plain CRUD.
+Revisit after launch.
+
+### D-012 · Git + branch-per-task workflow · Accepted · 2026-11-28
+**Context:** The local folder was not a git repository; GitHub already had 8 older commits.
+**Decision:** Repository `github.com/NisRajVats/Grobs-AI-COmplete`. Local work is committed **on top
+of** the existing history (no force-push). From F0.2 on: one branch + PR per ROADMAP task, CI must
+pass before merge, `main` protected (set in GitHub settings by the owner).

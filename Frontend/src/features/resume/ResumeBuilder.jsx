@@ -469,7 +469,7 @@ const ResumeBuilder = () => {
               </button>
               <label className="p-2.5 bg-green-600/20 border border-green-600/30 rounded-xl hover:bg-green-600/30 text-green-400 hover:text-green-300 transition-all cursor-pointer no-print">
                 <Upload size={18} />
-                <input ref={fileInputRef} type="file" accept=".pdf,.doc,.docx" onChange={handleFileUpload} className="hidden" />
+                <input ref={fileInputRef} type="file" accept=".pdf,.docx" onChange={handleFileUpload} className="hidden" />
               </label>
             </div>
           </div>

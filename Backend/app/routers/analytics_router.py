@@ -11,6 +11,8 @@ from app.database.session import get_db
 from app.models import User, Resume, JobApplication, InterviewSession
 from app.utils.dependencies import get_current_user
 
+from app.services.job_service.job_matcher import resume_skill_names
+
 router = APIRouter(prefix="/api/analytics", tags=["Analytics"])
 
 
@@ -115,8 +117,7 @@ async def get_user_analytics(
     # --- Skill Gap Analysis from resume skills ---
     skill_counts = {}
     for r in resumes:
-        for skill in r.skills:
-            name = skill.name
+        for name in resume_skill_names(r):
             skill_counts[name] = skill_counts.get(name, 0) + 1
 
     # Top skills with presence percentage

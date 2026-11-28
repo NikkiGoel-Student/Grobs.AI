@@ -118,3 +118,6 @@ build/
 
 # Test Reports
 Backend/test_reports/
+
+# Crash dumps
+*.stackdump

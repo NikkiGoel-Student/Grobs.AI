@@ -9,7 +9,7 @@ from alembic import context
 import os
 import sys
 # Add current directory to path so we can import from app
-sys.path.append(os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..")))
+sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 
 from app.core.config import settings
 from app.database.session import Base
@@ -20,7 +20,8 @@ import app.models
 config = context.config
 
 # Set the sqlalchemy.url from settings
-config.set_main_option("sqlalchemy.url", settings.SQLALCHEMY_DATABASE_URL)
+# (resolved path for relative SQLite URLs; "%" escaped for configparser, e.g. in passwords)
+config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

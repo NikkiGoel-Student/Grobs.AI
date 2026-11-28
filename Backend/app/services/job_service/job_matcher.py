@@ -9,6 +9,7 @@ Uses vector similarity search instead of looping through all jobs:
 """
 import json
 import logging
+from datetime import datetime
 from typing import List, Dict, Any, Optional
 from sqlalchemy.orm import Session, joinedload, selectinload
 import numpy as np
@@ -19,6 +20,32 @@ from app.services.hybrid_search import HybridSearchService
 from app.services.prediction_engine import prediction_engine
 
 logger = logging.getLogger(__name__)
+
+
+def _parsed_resume_data(resume) -> Dict[str, Any]:
+    """The pipeline's structured output (Resume.parsed_data, JSON, possibly encrypted)."""
+    raw = getattr(resume, "parsed_data", None)
+    if not raw:
+        return {}
+    if isinstance(raw, dict):
+        return raw
+    try:
+        from app.utils.encryption import decrypt
+        data = json.loads(decrypt(raw))
+        return data if isinstance(data, dict) else {}
+    except Exception:
+        return {}
+
+
+def resume_skill_names(resume) -> List[str]:
+    """Skill names for a resume: the skills relationship, else the parsed resume data."""
+    names = [s.name for s in (getattr(resume, "skills", None) or []) if getattr(s, "name", None)]
+    if not names:
+        for s in _parsed_resume_data(resume).get("skills") or []:
+            name = s.get("name") if isinstance(s, dict) else s
+            if isinstance(name, str) and name.strip():
+                names.append(name.strip())
+    return list(dict.fromkeys(names))
 
 
 class JobMatcher:
@@ -51,9 +78,21 @@ class JobMatcher:
                 
             # 2. Execute Hybrid Search (BM25 + Vector)
             hybrid_search = HybridSearchService(self.db)
-            query = f"{resume.title} {resume.summary}"
+            # Query from what the resume is actually about. resume.title is often just the
+            # uploaded file name, so skills and target role carry most of the signal.
+            resume_skills = resume_skill_names(resume)
+            parsed = _parsed_resume_data(resume)
+            query_parts = [
+                resume.target_role or parsed.get("target_role") or parsed.get("title") or "",
+                " ".join(resume_skills),
+                resume.summary or parsed.get("summary") or "",
+            ]
+            query = " ".join(p for p in query_parts if p).strip() or (resume.title or "")
             search_results = await hybrid_search.search(query, limit=limit * 2)
-            
+
+            resume_skill_set = {s.lower() for s in resume_skills}
+            top_score = max((r["hybrid_score"] for r in search_results), default=0) or 1
+
             # 3. Apply Prediction Engine for Job Success Probability
             matches = []
             now = datetime.utcnow()
@@ -68,9 +107,18 @@ class JobMatcher:
                 if job.created_at:
                     days_old = (now - job.created_at).days
                     
+                # Match score (0-100): share of the job's required skills found on the resume;
+                # without listed skills, the job's search rank relative to the best result.
+                required = job.skills_required if isinstance(job.skills_required, list) else []
+                required = [str(s).lower() for s in required if s]
+                if required and resume_skill_set:
+                    match_score = round(100 * sum(1 for s in required if s in resume_skill_set) / len(required))
+                else:
+                    match_score = round(100 * res["hybrid_score"] / top_score)
+
                 # Calculate Success Probability
                 success_prob = prediction_engine.calculate_job_success_probability(
-                    resume_data={"match_score": res["hybrid_score"]},
+                    resume_data={"match_score": match_score / 100},
                     job_data={
                         "posted_days_ago": days_old,
                         "is_ghost_job": job.is_ghost_job
@@ -79,7 +127,7 @@ class JobMatcher:
                 
                 matches.append({
                     "job": job,
-                    "match_score": int(res["hybrid_score"] * 100),
+                    "match_score": match_score,
                     "success_probability": success_prob,
                     "hybrid_score": res["hybrid_score"]
                 })

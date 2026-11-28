@@ -5,17 +5,34 @@ from datetime import datetime
 from app.database.session import get_db
 from sqlalchemy.orm import Session
 from app.services.evaluation_service import EvaluationService
+from app.core.config import settings
+from app.models import User
+from app.utils.dependencies import get_current_active_user
 import logging
 
 router = APIRouter(prefix="/api/evaluation", tags=["Evaluation"])
 logger = logging.getLogger(__name__)
 
+def require_evaluation_access(current_user: User = Depends(get_current_active_user)) -> User:
+    """The evaluation suite is expensive (benchmarks + LLM calls): admins only in production."""
+    if settings.is_production and not current_user.is_admin:
+        raise HTTPException(status_code=403, detail="Admin access required")
+    return current_user
+
+
 @router.post("/run")
-async def run_evaluation(method: str = "heuristic", calibrate: bool = True, db: Session = Depends(get_db)):
+async def run_evaluation(
+    method: str = "heuristic",
+    calibrate: bool = True,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_evaluation_access),
+):
+    if method not in ("heuristic", "llm", "hybrid"):
+        raise HTTPException(status_code=400, detail="method must be one of: heuristic, llm, hybrid")
     try:
         service = EvaluationService(db)
         results = await service.run_full_evaluation(method, calibrate)
-        
+
         # Log results to terminal for project evaluator visibility
         print("\n" + "="*80)
         print(f" GROBSAI - SYSTEM EVALUATION REPORT - {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}")
@@ -27,9 +44,9 @@ async def run_evaluation(method: str = "heuristic", calibrate: bool = True, db: 
         print("-" * 80)
         print(f" OVERALL ACCURACY: {results['overall_accuracy']:>5}% | AVG LATENCY: {results['average_latency']:>5}ms")
         print("="*80 + "\n")
-        
+
         return results
 
     except Exception as e:
-        logger.error(f"Evaluation failed: {e}")
-        raise HTTPException(status_code=500, detail=str(e))
+        logger.error(f"Evaluation failed: {e}", exc_info=True)
+        raise HTTPException(status_code=500, detail=f"Evaluation failed: {e}")

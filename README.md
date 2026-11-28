@@ -1,36 +1,67 @@
-# GrobsAI-Complete
+# GrobsAI
 
-Monorepo containing Backend and Frontend for the GrobsAI project.
+AI-powered career platform: resume parsing and ATS scoring, job matching, application tracking and interview preparation.
 
-Structure:
-- `Backend/` - Python backend application and tests.
-- `Frontend/` - JavaScript frontend app (Vite/React).
+| Directory   | Contents |
+|-------------|----------|
+| `Backend/`  | FastAPI API, Celery workers, Alembic migrations, tests |
+| `Frontend/` | React (Vite) single-page app |
 
-Getting started (local):
+## Local development
 
-1. Backend: create a Python virtualenv and install dependencies:
+**Backend**
 
 ```powershell
+cd Backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-pip install -r Backend/requirements.txt
+pip install -r requirements-dev.txt
+copy .env.example .env        # defaults work for local development
+uvicorn app.main:app --reload
 ```
 
-2. Frontend: install node dependencies and run dev server:
+In development (`ENVIRONMENT=development`) tables are created automatically on SQLite, tokens are kept in memory and Redis/Celery are optional: without a broker, background work runs in-process.
+
+**Frontend**
 
 ```bash
 cd Frontend
 npm install
-npm run dev
+npm run dev                   # http://localhost:5173, talks to http://localhost:8000
 ```
 
-Prepare repository for GitHub:
-
-- Ensure a remote is created on GitHub, then run:
+**Tests**
 
 ```bash
-git remote add origin <your-repo-url>
-git push -u origin main
+cd Backend && ENVIRONMENT=testing pytest tests
+cd Frontend && npm run lint && npm run build
 ```
 
-See `Backend/README.md` and `Frontend/README.md` for more details.
+## Production deployment (Docker Compose)
+
+The stack runs PostgreSQL, Redis, the API (gunicorn + uvicorn workers), a Celery worker and nginx serving the frontend and proxying `/api` and `/ws` on the same origin.
+
+```bash
+cp .env.example .env          # fill in every REQUIRED value
+docker compose up -d --build
+```
+
+The app is served on `http://localhost:${HTTP_PORT}` (default 8080). Put a TLS-terminating proxy or load balancer in front of it.
+
+- **Migrations** run automatically when the `backend` container starts (`alembic upgrade head`).
+- **Health checks**: `GET /health` (liveness) and `GET /health/ready` (database and Redis reachable).
+- **Safety check at startup**: with `ENVIRONMENT=production` the backend refuses to start if secrets are missing or placeholders, if `REFRESH_SECRET_KEY` equals `SECRET_KEY`, if `ENCRYPTION_KEY` is not a valid Fernet key, if the database is SQLite, if `REDIS_URL` is unset, if `DEBUG` is on, or if `CORS_ORIGINS` contains `*`.
+- **API docs** (`/docs`) are off in production unless `ENABLE_DOCS=true`.
+- **Back up** the `postgres_data` and `uploads` volumes, and keep `ENCRYPTION_KEY` safe: encrypted resume fields cannot be read without it.
+- **Admin users** are created with `docker compose exec backend python cli.py create-user --email ... --password ... --name ... --admin`.
+- **Stripe** (optional): point a webhook at `/api/subscriptions/webhook` and set `STRIPE_WEBHOOK_SECRET`. Subscriptions only become active after Stripe confirms payment.
+
+### Upgrading an existing database
+
+The migration history was replaced by a single baseline (`Backend/migrations/versions/0001_baseline_baseline_schema.py`) because the old revisions no longer matched the models. A database that already has the full schema (for example one created by the app in development) should be marked as current rather than migrated:
+
+```bash
+cd Backend && alembic stamp head
+```
+
+See `Backend/migrations/legacy_versions/README.md` for details.

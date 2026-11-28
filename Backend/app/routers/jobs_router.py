@@ -8,13 +8,13 @@ from fastapi.encoders import jsonable_encoder
 from sqlalchemy.orm import Session
 from typing import List, Optional
 
-from app.database.session import get_db
+from app.database.session import get_db, SessionLocal
 from app.models import User, Job, SavedJob, Resume
 from app.schemas.job import (
-    JobResponse, 
-    JobSearchResponse, 
-    JobMatchResponse, 
-    JobRecommendationResponse, 
+    JobResponse,
+    JobSearchResponse,
+    JobMatchResponse,
+    JobRecommendationResponse,
     SavedJobResponse,
     LiveJobSearchResponse
 )
@@ -26,7 +26,7 @@ from app.services.job_service.ingestion import (
     JobIngestor
 )
 from app.services.job_service.live_job_service import live_job_service
-from app.services.job_service.job_matcher import JobMatcher as JobRecommender
+from app.services.job_service.job_matcher import JobMatcher as JobRecommender, resume_skill_names
 from app.services.resume_service.resume_manager import ResumeManager
 
 router = APIRouter(prefix="/api/jobs", tags=["Jobs"])
@@ -47,7 +47,7 @@ async def get_jobs(
     try:
         jobs = get_all_jobs_db(db, skip, limit)
         total = db.query(Job).count()
-        
+
         return {"jobs": jobs, "total": total}
     except Exception as e:
         logger = logging.getLogger(__name__)
@@ -66,7 +66,7 @@ async def search_jobs(
 ):
     """Search jobs by title, company, description, and filters."""
     jobs = search_jobs_db(db, q, location, job_type, skills, limit)
-    
+
     return {"jobs": jobs, "total": len(jobs)}
 
 
@@ -90,19 +90,19 @@ async def save_job(
 ):
     """Save a job for later."""
     job = db.query(Job).filter(Job.id == job_id).first()
-    
+
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
-    
+
     # Check if already saved
     existing = db.query(SavedJob).filter(
         SavedJob.user_id == current_user.id,
         SavedJob.job_id == job_id
     ).first()
-    
+
     if existing:
         return {"message": "Job already saved"}
-    
+
     saved_job = SavedJob(
         user_id=current_user.id,
         job_id=job_id,
@@ -110,10 +110,10 @@ async def save_job(
         company=job.company_name,
         job_description=job.job_description
     )
-    
+
     db.add(saved_job)
     db.commit()
-    
+
     return {"message": "Job saved successfully"}
 
 
@@ -128,13 +128,13 @@ async def unsave_job(
         SavedJob.user_id == current_user.id,
         SavedJob.job_id == job_id
     ).first()
-    
+
     if not saved:
         raise HTTPException(status_code=404, detail="Saved job not found")
-    
+
     db.delete(saved)
     db.commit()
-    
+
     return {"message": "Job removed from saved"}
 
 
@@ -152,10 +152,10 @@ async def get_live_jobs(
         resume = db.query(Resume).filter(Resume.id == resume_id, Resume.user_id == current_user.id).first()
         if not resume:
             raise HTTPException(status_code=404, detail="Resume not found")
-        
+
         # 2. Extract keywords and text
-        skills = [s.name for s in resume.skills[:5]]
-        
+        skills = resume_skill_names(resume)[:5]
+
         # Extract location from parsed data if possible
         location = None
         resume_text = ""
@@ -163,7 +163,7 @@ async def get_live_jobs(
             try:
                 parsed = json.loads(resume.parsed_data)
                 location = parsed.get("location") or parsed.get("address")
-                
+
                 # Build text for cosine similarity
                 parts = [resume.full_name or ""]
                 parts.append(parsed.get("summary", ""))
@@ -171,7 +171,7 @@ async def get_live_jobs(
                 resume_text = " ".join(filter(None, parts))
             except:
                 pass
-        
+
         if not resume_text:
             resume_text = f"{resume.full_name} {' '.join(skills)}"
 
@@ -181,13 +181,13 @@ async def get_live_jobs(
             location=location,
             resume_text=resume_text
         )
-        
+
         return {
             "jobs": jobs,
             "total": len(jobs),
             "resume_id": resume_id
         }
-        
+
     except Exception as e:
         logger = logging.getLogger(__name__)
         logger.error(f"Error fetching live jobs: {e}", exc_info=True)
@@ -201,11 +201,22 @@ async def get_job(
 ):
     """Get a specific job by ID."""
     job = db.query(Job).filter(Job.id == job_id).first()
-    
+
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
-    
+
     return job
+
+
+async def _ingest_all_jobs_in_new_session() -> None:
+    """Background ingestion with its own session (the request session is closed after the response)."""
+    db = SessionLocal()
+    try:
+        await ingest_all_jobs(db)
+    except Exception as e:
+        logging.getLogger(__name__).error(f"Background job ingestion failed: {e}", exc_info=True)
+    finally:
+        db.close()
 
 
 @router.post("/ingest")
@@ -217,9 +228,9 @@ async def ingest_jobs(
     """Ingest jobs from external sources in the background."""
     if not current_user.is_admin:
         raise HTTPException(status_code=403, detail="Admin access required")
-    
-    background_tasks.add_task(ingest_all_jobs, db)
-    
+
+    background_tasks.add_task(_ingest_all_jobs_in_new_session)
+
     return {"message": "Job ingestion started in the background"}
 
 
@@ -232,17 +243,20 @@ async def get_job_recommendations(
     db: Session = Depends(get_db)
 ):
     """Get job recommendations based on a resume."""
+    owned = db.query(Resume.id).filter(Resume.id == resume_id, Resume.user_id == current_user.id).first()
+    if not owned:
+        raise HTTPException(status_code=404, detail="Resume not found")
     try:
         recommender = JobRecommender(db)
         matches = await recommender.match_resume_to_jobs(resume_id, current_user.id, limit)
-        
+
         # If no matches or refresh requested, fetch original jobs from multiple platforms
         if not matches or refresh or len(matches) < 3:
             # 1. Get resume keywords/skills
-            resume = db.query(Resume).filter(Resume.id == resume_id).first()
+            resume = db.query(Resume).filter(Resume.id == resume_id, Resume.user_id == current_user.id).first()
             if resume:
-                skills = [s.name for s in resume.skills[:5]]
-                
+                skills = resume_skill_names(resume)[:5]
+
                 # Extract location from parsed data if possible
                 location = None
                 if resume.parsed_data:
@@ -251,17 +265,17 @@ async def get_job_recommendations(
                         location = parsed.get("location") or parsed.get("address")
                     except:
                         pass
-                
+
                 # 2. Fetch from external sources
                 ingestor = JobIngestor(db)
                 raw_jobs = await ingestor.fetch_by_keywords(skills, location=location)
-                
+
                 # 3. Ingest them
                 if raw_jobs:
                     await ingestor.process_and_ingest(raw_jobs)
                     # Re-match after ingestion
                     matches = await recommender.match_resume_to_jobs(resume_id, current_user.id, limit)
-        
+
         return jsonable_encoder({
             "resume_id": resume_id,
             "recommendations": matches,

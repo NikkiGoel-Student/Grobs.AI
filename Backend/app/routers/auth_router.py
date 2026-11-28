@@ -21,6 +21,7 @@ from app.database.session import get_db
 from app.models import User
 from app.services.auth_service import AuthService
 from app.utils.dependencies import get_current_user
+from app.core.exceptions import GrobsAIException
 from app.schemas.auth import (
     UserCreate,
     UserResponse,
@@ -46,15 +47,15 @@ async def register_user(
     Register a new user and return tokens.
     """
     auth_service = AuthService(db)
-    
+
     # We let GrobsAIException propagate to the global exception handler
     # which will return the correct status code (e.g., 409 for AlreadyExistsError)
     result = auth_service.register_user_with_token(
-        email=user_data.email, 
+        email=user_data.email,
         password=user_data.password,
         full_name=user_data.full_name
     )
-    
+
     return TokenResponse(
         access_token=result["tokens"].access_token,
         refresh_token=result["tokens"].refresh_token
@@ -68,25 +69,25 @@ async def login(
 ):
     """
     Login with email and password.
-    
+
     Use OAuth2 form data with:
     - username: email address
     - password: password
     """
     auth_service = AuthService(db)
-    
+
     try:
         result = auth_service.login(form_data.username, form_data.password)
-        
+
         return TokenResponse(
             access_token=result["tokens"].access_token,
             refresh_token=result["tokens"].refresh_token
         )
-        
-    except Exception as e:
+
+    except GrobsAIException as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail=str(e),
+            detail=e.message,
             headers={"WWW-Authenticate": "Bearer"},
         )
 
@@ -98,20 +99,20 @@ async def refresh_token(
 ):
     """
     Refresh access token using refresh token.
-    
+
     Request body:
     - refresh_token: The refresh token from login
     """
     auth_service = AuthService(db)
-    
+
     try:
         result = auth_service.refresh_tokens(request.refresh_token)
-        
+
         return TokenResponse(
             access_token=result["tokens"].access_token,
             refresh_token=result["tokens"].refresh_token
         )
-        
+
     except Exception as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
@@ -122,16 +123,19 @@ async def refresh_token(
 
 @router.post("/logout")
 async def logout(
-    refresh_token: str,
+    request: TokenRefreshRequest,
     db: Session = Depends(get_db)
 ):
     """
     Logout by revoking the refresh token.
+
+    Request body:
+    - refresh_token: The refresh token to revoke
     """
     auth_service = AuthService(db)
-    
-    success = auth_service.revoke_token(refresh_token)
-    
+
+    success = auth_service.revoke_token(request.refresh_token)
+
     return {"message": "Logged out successfully" if success else "Token already revoked"}
 
 
@@ -142,15 +146,15 @@ async def request_password_reset(
 ):
     """
     Request password reset link.
-    
+
     Sends a password reset email to the user.
     Note: Returns success even if email doesn't exist (prevents email enumeration).
     """
     auth_service = AuthService(db)
-    
+
     # This triggers the background email if the user exists
     auth_service.request_password_reset(request.email)
-    
+
     # Always return success to prevent email enumeration
     return {"message": "If the email exists, a password reset link has been sent"}
 
@@ -164,15 +168,15 @@ async def confirm_password_reset(
     Confirm password reset with token.
     """
     auth_service = AuthService(db)
-    
+
     try:
         auth_service.reset_password(request.token, request.new_password)
         return {"message": "Password reset successfully"}
-        
-    except Exception as e:
+
+    except GrobsAIException as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
+            detail=e.message
         )
 
 
@@ -196,7 +200,7 @@ async def change_password(
     Change user password (requires current password).
     """
     auth_service = AuthService(db)
-    
+
     try:
         auth_service.change_password(
             current_user,
@@ -204,10 +208,10 @@ async def change_password(
             password_data.new_password
         )
         return {"message": "Password changed successfully"}
-        
-    except Exception as e:
+
+    except GrobsAIException as e:
         raise HTTPException(
             status_code=status.HTTP_400_BAD_REQUEST,
-            detail=str(e)
+            detail=e.message
         )
 
