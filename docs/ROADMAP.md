@@ -21,9 +21,10 @@ tokens are bought. J3 can run in parallel with R2 if a second person joins.
   Notes: 2026-11-28 committed locally (history scanned, no secrets). Push refused (403): GitHub
   account `NikkiGoel-Student` has no write access to `NisRajVats/Grobs-AI-COmplete`. Owner must add
   it as a collaborator, then run `git push -u origin main`. Tick when the push succeeds.
-- [ ] **F0.2 · Remaining human decisions (S, human)** — accept/reject D-001, D-003 – D-011 in
+- [x] **F0.2 · Remaining human decisions (S, human)** — accept/reject D-001, D-003 – D-011 in
   DECISIONS.md (D-011 scope cuts is the important one). In GitHub settings: protect `main`,
-  require CI to pass.
+  require CI to pass. — done 2026-11-28: all decisions accepted by owner. Branch protection still
+  to be set by the repo owner (needs admin access).
 - [ ] **F0.3 · Dev services (M)** — `docker-compose.dev.yml` with `pgvector/pgvector:pg16` and
   Redis; `Backend/.env` created from the example; the app refuses to start if DB/Redis are
   unreachable; the per-request Redis probe is removed.

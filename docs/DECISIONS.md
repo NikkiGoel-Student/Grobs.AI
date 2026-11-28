@@ -8,7 +8,7 @@ Format: `D-xxx · Title · Status · Date` → context, decision, consequences.
 
 ---
 
-### D-001 · Keep the stack, refactor internally (strangler pattern) · Proposed · 2026-11-28
+### D-001 · Keep the stack, refactor internally (strangler pattern) · Accepted · 2026-11-28
 **Context:** Audit shows failures come from internal structure, not from FastAPI/React/Postgres.
 **Decision:** No rewrite. New code in `Backend/app/modules/*`; each task switches one path over
 and deletes the old one.
@@ -37,7 +37,7 @@ feedback, chat); it never becomes required for the core.
 - The AI gateway still defines the status contract now (`available()` + `unavailable` state) so
   turning AI on later is a configuration change, not a rewrite.
 
-### D-003 · Canonical resume schema based on JSON Resume · Proposed · 2026-11-28
+### D-003 · Canonical resume schema based on JSON Resume · Accepted · 2026-11-28
 **Decision:** One Pydantic model `ResumeDocument` (basics, work, education, projects, skills,
 certificates, awards, languages) modelled on the JSON Resume schema, plus our metadata
 (`source`, `confidence` per section). Stored as one encrypted JSON column; relational tables
@@ -45,36 +45,36 @@ certificates, awards, languages) modelled on the JSON Resume schema, plus our me
 **Consequences:** Parser, API, editor, preview and PDF share one shape; the three frontend
 mappers are deleted.
 
-### D-004 · PostgreSQL + pgvector everywhere; drop SQLite and Chroma · Proposed · 2026-11-28
+### D-004 · PostgreSQL + pgvector everywhere; drop SQLite and Chroma · Accepted · 2026-11-28
 **Decision:** Dev, test-integration and prod all use Postgres 16 with pgvector
 (`docker-compose.dev.yml`). Unit tests may keep SQLite only where no vector or JSON operators are used.
 
-### D-005 · Redis + Celery worker are required in development · Proposed · 2026-11-28
+### D-005 · Redis + Celery worker are required in development · Accepted · 2026-11-28
 **Context:** The in-process fallback hid a 60 s pipeline and a 4 s failed Redis probe per request.
 **Decision:** Remove the fallback outside tests. App fails fast on startup if Redis is missing.
 
-### D-006 · fastembed instead of sentence-transformers/PyTorch · Proposed · 2026-11-28
+### D-006 · fastembed instead of sentence-transformers/PyTorch · Accepted · 2026-11-28
 **Decision:** One embedding model, loaded once per worker, via fastembed (ONNX). Remove `torch`
 and `sentence-transformers` from requirements.
 **Consequences:** Existing vectors must be recomputed (one-off task). Model name stored per vector.
 
-### D-007 · Honest states over fallbacks · Proposed · 2026-11-28
+### D-007 · Honest states over fallbacks · Accepted · 2026-11-28
 **Decision:** Every AI result carries `status` (`ok | degraded | unavailable | failed`) and
 `reason`. Fabricated values (random scores, calibrated accuracy, hardcoded health, generic
 optimizer additions) are deleted. See CLAUDE.md §3.
 
-### D-008 · Remove PyMuPDF (AGPL) · Proposed · 2026-11-28
+### D-008 · Remove PyMuPDF (AGPL) · Accepted · 2026-11-28
 **Decision:** Use pdfplumber + pypdfium2. Re-add PyMuPDF only with a commercial licence.
 
-### D-009 · Same HTML for preview and PDF (WeasyPrint) · Proposed · 2026-11-28
+### D-009 · Same HTML for preview and PDF (WeasyPrint) · Accepted · 2026-11-28
 **Decision:** Server renders templates to HTML; the preview shows that HTML; PDF export runs
 WeasyPrint on the same HTML. `window.print()` is removed.
 
-### D-010 · Server-Sent Events for live updates · Proposed · 2026-11-28
+### D-010 · Server-Sent Events for live updates · Accepted · 2026-11-28
 **Decision:** SSE for pipeline progress, notifications and streamed chat. The unused WebSocket
 router is removed.
 
-### D-011 · Scope cuts for v1 · **Proposed — needs confirmation** · 2026-11-28
+### D-011 · Scope cuts for v1 · Accepted · 2026-11-28
 **Decision:** Remove from v1: Evaluation page (becomes a developer script), "ML"/XGBoost
 hire-ability index, Pinecone/Weaviate/GCS integrations, i18n. Keep calendar as plain CRUD.
 Revisit after launch.
