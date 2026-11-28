@@ -15,9 +15,12 @@ tokens are bought. J3 can run in parallel with R2 if a second person joins.
 
 ## Phase F0 — Foundation (3–4 days)
 
-- [x] **F0.1 · Git + GitHub (S)** — repo initialised on top of the existing GitHub history
+- [ ] **F0.1 · Git + GitHub (S)** — repo initialised on top of the existing GitHub history
   (`NisRajVats/Grobs-AI-COmplete`, no force-push); `.gitignore` keeps `.env`, `*.db`, `uploads/`,
-  logs, `chroma_db/`, crash dumps out. — done 2026-11-28, history scanned: no secrets committed.
+  logs, `chroma_db/`, crash dumps out.
+  Notes: 2026-11-28 committed locally (history scanned, no secrets). Push refused (403): GitHub
+  account `NikkiGoel-Student` has no write access to `NisRajVats/Grobs-AI-COmplete`. Owner must add
+  it as a collaborator, then run `git push -u origin main`. Tick when the push succeeds.
 - [ ] **F0.2 · Remaining human decisions (S, human)** — accept/reject D-001, D-003 – D-011 in
   DECISIONS.md (D-011 scope cuts is the important one). In GitHub settings: protect `main`,
   require CI to pass.
