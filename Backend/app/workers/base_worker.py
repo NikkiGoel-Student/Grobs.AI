@@ -303,36 +303,17 @@ def create_celery_app():
 
 # ==================== Task Queue Helpers ====================
 
-_broker_status = {"ok": False, "checked_at": 0.0}
-
-
-def celery_broker_available(cache_seconds: float = 30.0) -> bool:
+def celery_broker_available() -> bool:
     """
-    Return True if the Celery broker is reachable.
+    Return True if tasks should be sent to Celery.
 
-    The result is cached briefly so request handlers don't pay for a connection
-    attempt each time, and an unreachable broker fails fast instead of blocking
-    on Celery's publish retries.
+    The broker is verified once at API startup (app.core.startup_checks), so no connection
+    is attempted here. Under ENVIRONMENT=testing there is no broker and tasks run in-process.
     """
-    if not CELERY_AVAILABLE:
+    from app.core.config import settings
+    if settings.ENVIRONMENT.lower() == "testing":
         return False
-    import time as _time
-    now = _time.monotonic()
-    if now - _broker_status["checked_at"] < cache_seconds:
-        return _broker_status["ok"]
-    try:
-        from app.workers.celery_app import celery as _celery
-        if _celery is None:
-            ok = False
-        else:
-            with _celery.connection_for_write() as conn:
-                conn.ensure_connection(max_retries=1, timeout=3)
-            ok = True
-    except Exception as e:
-        logger.warning(f"Celery broker unavailable: {e}")
-        ok = False
-    _broker_status.update(ok=ok, checked_at=now)
-    return ok
+    return CELERY_AVAILABLE
 
 
 def enqueue_task(
