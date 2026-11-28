@@ -80,7 +80,8 @@ hire-ability index, Pinecone/Weaviate/GCS integrations, i18n. Keep calendar as p
 Revisit after launch.
 
 ### D-012 · Git + branch-per-task workflow · Accepted · 2026-11-28
-**Context:** The local folder was not a git repository; GitHub already had 8 older commits.
-**Decision:** Repository `github.com/NisRajVats/Grobs-AI-COmplete`. Local work is committed **on top
-of** the existing history (no force-push). From F0.2 on: one branch + PR per ROADMAP task, CI must
-pass before merge, `main` protected (set in GitHub settings by the owner).
+**Context:** The local folder was not a git repository; `NisRajVats/Grobs-AI-COmplete` had 8 older
+commits but no write access for this machine's GitHub account.
+**Decision:** The working repository is **`github.com/NikkiGoel-Student/Grobs.AI`** (remote `origin`).
+The older history is kept; `NisRajVats/Grobs-AI-COmplete` stays as remote `nisraj` for reference.
+One branch + PR per ROADMAP task, CI must pass before merge, `main` protected (GitHub settings).
