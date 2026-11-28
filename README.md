@@ -9,6 +9,12 @@ AI-powered career platform: resume parsing and ATS scoring, job matching, applic
 
 ## Local development
 
+**Services** (PostgreSQL with pgvector, Redis) — requires Docker Desktop:
+
+```powershell
+docker compose -f docker-compose.dev.yml up -d
+```
+
 **Backend**
 
 ```powershell
@@ -16,11 +22,21 @@ cd Backend
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-copy .env.example .env        # defaults work for local development
+copy .env.example .env        # defaults match docker-compose.dev.yml
+alembic upgrade head          # create/upgrade the schema (the only way the schema is managed)
 uvicorn app.main:app --reload
 ```
 
-In development (`ENVIRONMENT=development`) tables are created automatically on SQLite, tokens are kept in memory and Redis/Celery are optional: without a broker, background work runs in-process.
+In a second terminal, start the background worker (resume processing, emails):
+
+```powershell
+cd Backend; .\.venv\Scripts\Activate.ps1
+celery -A app.workers.celery_app worker -P solo -l info
+```
+
+PostgreSQL and Redis are required: the API refuses to start, with instructions, if either is
+unreachable. `GET /health/ready` shows database, Redis and worker status. Use `127.0.0.1` rather
+than `localhost` in service URLs on Windows (`localhost` adds ~2 s per connection).
 
 **Frontend**
 

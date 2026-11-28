@@ -28,8 +28,8 @@ from typing import Deque, Dict
 
 # Import from new core module
 from app.core.config import settings
-from app.database.session import engine, Base
-import app.models  # Import all models to ensure they are registered with Base.metadata
+from app.database.session import engine
+import app.models  # noqa: F401  (registers all models with Base.metadata)
 from app.core.logging import get_logger, setup_logging
 from app.core.exceptions import register_exception_handlers
 from app.routers import (
@@ -139,12 +139,12 @@ async def lifespan(app: FastAPI):
         for warning in llm_status.get("warnings", []):
             logger.warning(warning)
 
-    # Create database tables in development only. Other environments use Alembic
-    # migrations (`alembic upgrade head`, run by the container entrypoint).
-    if settings.ENVIRONMENT == "development":
-        logger.info("Initializing database tables...")
-        Base.metadata.create_all(bind=engine)
-        logger.info("Database initialization complete")
+    # PostgreSQL and Redis are required outside tests (D-004, D-005): fail fast with a clear message.
+    # The schema is managed only by Alembic (`alembic upgrade head`) in every environment.
+    from app.core.startup_checks import verify_services
+    verify_services(settings, engine)
+    if settings.ENVIRONMENT.lower() != "testing":
+        logger.info("Database and Redis reachable")
 
     yield
 
@@ -319,6 +319,24 @@ async def readiness_check():
 
     ready = all(v == "ok" for v in checks.values())
     body: Dict[str, object] = {"status": "ready" if ready else "not_ready", "checks": checks}
+
+    # Background workers are reported but don't gate readiness: the API can serve requests
+    # without them, but queued work (resume processing, emails) waits until one is running.
+    def _ping_workers() -> int:
+        from app.workers.celery_app import celery as _celery
+        if _celery is None or not settings.REDIS_URL:
+            return 0
+        return len(_celery.control.ping(timeout=1.0) or [])
+
+    try:
+        workers = await run_in_threadpool(_ping_workers)
+    except Exception as e:
+        logger.warning(f"Readiness check: worker ping failed: {e}")
+        workers = 0
+    body["workers"] = workers
+    if workers == 0:
+        body["warnings"] = ["No background worker is running; uploads will stay queued. "
+                            "Start one with: celery -A app.workers.celery_app worker -P solo -l info"]
 
     # LLM provider details help when debugging, but should not be published in production
     if not settings.is_production:

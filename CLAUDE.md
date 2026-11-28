@@ -99,6 +99,8 @@ Never tick a task without evidence. "Should work" is not evidence.
 - Windows 11, PowerShell (no `&&` in Windows PowerShell 5.1 — use `;`). Git Bash also available.
 - Backend: `cd Backend; .\.venv\Scripts\Activate.ps1; uvicorn app.main:app --reload`
 - Worker: `cd Backend; celery -A app.workers.celery_app worker -P solo -l info` (`-P solo` on Windows)
+- Use `127.0.0.1`, not `localhost`, in service URLs: on Windows `localhost` tries IPv6 first and
+  adds ~2 s to every new connection.
 - Services (Postgres + Redis) for dev: `docker compose -f docker-compose.dev.yml up -d` (ROADMAP F0.3)
 - Frontend: `cd Frontend; npm run dev` → http://localhost:5173
 - Tests: `cd Backend; $env:ENVIRONMENT="testing"; pytest tests -q`

@@ -1,0 +1,43 @@
+# Local development services: PostgreSQL (with pgvector) and Redis.
+# The API, worker and frontend run on the host (see README "Local development").
+#
+#   docker compose -f docker-compose.dev.yml up -d      # start
+#   docker compose -f docker-compose.dev.yml down       # stop (data is kept)
+#   docker compose -f docker-compose.dev.yml down -v    # stop and delete all data
+#
+# Credentials here are for local development only; production uses docker-compose.yml + .env.
+
+name: grobsai-dev
+
+services:
+  db:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: grobsai
+      POSTGRES_PASSWORD: grobsai_dev
+      POSTGRES_DB: grobsai
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - dev_postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U grobsai -d grobsai"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - dev_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+volumes:
+  dev_postgres_data:
+  dev_redis_data:

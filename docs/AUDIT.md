@@ -22,7 +22,7 @@ Environment at baseline: no `.env` (no LLM key), no Redis, SQLite, 0 jobs in the
 | A12 | Practice questions | 60% | 60% | Random from static pool, not tailored | I4.1 |
 | A13 | Mock interview | 25% | 25% | Score 0 / empty feedback without key; frontend shows random 60–89 on error; `/app/interview/mock/:id` route missing | I4.2, I4.3 |
 | A14 | AI career chat | 5% | 5% | Every reply is a placeholder without key; blocking call | I4.4 |
-| A15 | Auth | 70% | 70% | Register 5.6 s (Redis probe); bcrypt warning; forgot-password page is the login page | F0.3, P5.1 |
+| A15 | Auth | 70% | 75% | Register 5.6 s (Redis probe); bcrypt warning; forgot-password page is the login page | F0.3, P5.1 |
 | A16 | Dashboard & analytics | 60% | 60% | Real queries, empty until jobs/data exist | J3.x |
 | A17 | Notifications | 40% | 40% | 30 s polling; WebSocket unused; few events create notifications | P5.3 |
 | A18 | Calendar | 70% | 70% | Basic CRUD, not deeply tested | P6.1 |

@@ -25,10 +25,14 @@ tokens are bought. J3 can run in parallel with R2 if a second person joins.
   DECISIONS.md (D-011 scope cuts is the important one). In GitHub settings: protect `main`,
   require CI to pass. — done 2026-11-28: all decisions accepted by owner. Branch protection still
   to be set by the repo owner (needs admin access).
-- [ ] **F0.3 · Dev services (M)** — `docker-compose.dev.yml` with `pgvector/pgvector:pg16` and
+- [x] **F0.3 · Dev services (M)** — `docker-compose.dev.yml` with `pgvector/pgvector:pg16` and
   Redis; `Backend/.env` created from the example; the app refuses to start if DB/Redis are
   unreachable; the per-request Redis probe is removed.
   *Accept:* `POST /api/auth/register` < 1 s; `GET /health/ready` green.
+  — done 2026-11-28: register 0.71 s first / 0.41 s warm (was 5.6 s); `/health/ready` green with
+  worker count; API exits with instructions when Redis is down or SQLite is configured;
+  `alembic upgrade head` + `alembic check` clean on Postgres; 283 tests pass. Root cause of most
+  of the delay: `localhost` on Windows tries IPv6 first (+2 s per connection) → URLs use 127.0.0.1.
 - [ ] **F0.4 · AI status contract (S)** — `app/ai/__init__.py` exposes `available()` and an
   `AIUnavailable` result; every existing LLM caller goes through it and returns
   `status="unavailable"` instead of placeholder text. (The real Anthropic client comes in Phase AI.)
@@ -198,4 +202,8 @@ Before writing code here, load the `claude-api` skill (CLAUDE.md §4).
 
 Findings outside the current task go here as one line (`date · finding · suggested phase`).
 
--
+- 2026-11-28 · Email worker logs "Email sent successfully" when SMTP is not configured and nothing was sent · P5.2
+- 2026-11-28 · Importing `app.main` takes ~27 s (torch, sentence-transformers, LLM SDKs) → slow API/worker start and reload · R1.7, AI.1
+- 2026-11-28 · `/health/ready` waits the full 1 s worker-ping timeout on every call; cache the worker count ~10 s · P5.5
+- 2026-11-28 · Dev data in the old SQLite file (`Backend/grobs.db`) was not migrated to Postgres; dev accounts must be re-created · none (dev only)
+- 2026-11-28 · `datetime.utcnow()` deprecation warnings across services and pipeline · P6.3
