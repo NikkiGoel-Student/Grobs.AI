@@ -53,6 +53,7 @@ from sqlalchemy.orm import Session
 
 from app.models import Job, Resume, ResumeAnalysis, ResumeVersion, Skill
 from app.services.llm_service import llm_service
+from app.ai import FAILED_REASON, UNAVAILABLE_REASON, AIStatus
 from app.services.resume_service.resume_manager import ResumeManager
 from app.services.resume_service.ats_analyzer import calculate_ats_score
 from app.services.resume_service.heuristic_ats_analyzer import (
@@ -143,6 +144,7 @@ _QUANT_TEMPLATES: Dict[str, str] = {
 }
 
 _MAX_LLM_RETRIES      = 3
+_AI_FAILED            = {"status": "failed", "reason": FAILED_REASON}
 _LLM_RETRY_DELAY      = 1.5
 _MAX_EXPERIENCE_ROLES = 4
 
@@ -163,6 +165,13 @@ class OptimizationContext:
     provider:          Optional[str]            = None
 
 
+def _rule_based(result: Dict[str, Any], ai_status: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    """Label output of the rule-based engine so it is never presented as AI output (D-007)."""
+    result["engine"] = "rule_based"
+    result["ai_status"] = ai_status
+    return result
+
+
 @dataclass
 class OptimizationResult:
     success:                     bool
@@ -181,6 +190,9 @@ class OptimizationResult:
     keywords_added:              List[str]      = field(default_factory=list)
     keywords_removed:            List[str]      = field(default_factory=list)
     sections_changed:            List[str]      = field(default_factory=list)
+    # "ai" or "rule_based"; ai_status explains why AI was not used (D-007)
+    engine:                      str            = "rule_based"
+    ai_status:                   Optional[Dict[str, Any]] = None
     error:                       Optional[str]  = None
 
     def to_dict(self) -> Dict[str, Any]:
@@ -307,6 +319,8 @@ class ResumeOptimizer:
             keywords_added=diff["keywords_added"],
             keywords_removed=diff["keywords_removed"],
             sections_changed=diff["sections_changed"],
+            engine=llm_output.get("engine", "rule_based"),
+            ai_status=llm_output.get("ai_status"),
         )
 
     # ─── Pipeline ────────────────────────────────────────────────────────────
@@ -348,6 +362,8 @@ class ResumeOptimizer:
             keywords_added=diff["keywords_added"],
             keywords_removed=diff["keywords_removed"],
             sections_changed=diff["sections_changed"],
+            engine=llm_output.get("engine", "rule_based"),
+            ai_status=llm_output.get("ai_status"),
         )
 
     # ─── Step 1: Resolve context ─────────────────────────────────────────────
@@ -414,7 +430,10 @@ class ResumeOptimizer:
         self, resume_data: Dict[str, Any], ctx: OptimizationContext
     ) -> Optional[Dict[str, Any]]:
         if ctx.provider == "heuristic":
-            return await self._optimize_heuristically(resume_data, ctx)
+            return _rule_based(await self._optimize_heuristically(resume_data, ctx), None)
+        if not llm_service.has_provider():
+            return _rule_based(await self._optimize_heuristically(resume_data, ctx),
+                               {"status": AIStatus.UNAVAILABLE.value, "reason": UNAVAILABLE_REASON})
 
         prompt  = self._build_prompt(resume_data, ctx)
         schema  = self._build_response_schema()
@@ -427,12 +446,13 @@ class ResumeOptimizer:
                     # Fallback for Gemini 429/RESOURCE_EXHAUSTED
                     if "429" in msg or "resource_exhausted" in msg:
                         logger.warning("Quota exceeded. Switching to Heuristic engine.")
-                        return await self._optimize_heuristically(resume_data, ctx)
+                        return _rule_based(await self._optimize_heuristically(resume_data, ctx), _AI_FAILED)
                     if any(s in msg for s in _NON_RETRYABLE_ERRORS):
                         raise ValueError(f"LLM non-retryable error: {result['error']}")
                     logger.warning("Attempt %d/%d soft error: %s", attempt, _MAX_LLM_RETRIES, result["error"])
                 elif result and "optimized_resume" in result:
                     logger.info("LLM optimized on attempt %d.", attempt)
+                    result["engine"] = "ai"
                     return result
             except ValueError:
                 raise
@@ -441,7 +461,7 @@ class ResumeOptimizer:
                 msg = str(exc).lower()
                 if "429" in msg or "resource_exhausted" in msg:
                     logger.warning("Quota exceeded (exception). Switching to Heuristic engine.")
-                    return await self._optimize_heuristically(resume_data, ctx)
+                    return _rule_based(await self._optimize_heuristically(resume_data, ctx), _AI_FAILED)
                 logger.error("Attempt %d/%d failed: %s", attempt, _MAX_LLM_RETRIES, exc)
 
             if attempt < _MAX_LLM_RETRIES:
@@ -449,7 +469,7 @@ class ResumeOptimizer:
 
         # If all retries exhausted and no usable output, fallback to heuristic
         logger.warning("LLM returned no usable output after retries. Falling back to heuristic optimizer.")
-        return await self._optimize_heuristically(resume_data, ctx)
+        return _rule_based(await self._optimize_heuristically(resume_data, ctx), _AI_FAILED)
 
     # ─── Step 4: Post-process ────────────────────────────────────────────────
 
@@ -546,7 +566,10 @@ class ResumeOptimizer:
 
         version = ResumeVersion(
             resume_id=resume.id, version_number=version_number,
-            version_label=f"AI Optimized · {now.strftime('%Y-%m-%d %H:%M')}",
+            version_label=(
+                f"{'AI Optimized' if llm_output.get('engine') == 'ai' else 'Rule-based suggestions'}"
+                f" · {now.strftime('%Y-%m-%d %H:%M')}"
+            ),
             optimized_flag=True, parsed_data=json.dumps(optimized_data),
             ats_score=llm_output.get("projected_ats_score", 0), created_at=now,
         )

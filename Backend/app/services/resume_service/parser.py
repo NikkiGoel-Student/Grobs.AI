@@ -360,7 +360,12 @@ class EnsembleParser:
         """
         if not text or not text.strip():
             return None
-        
+
+        # No AI provider: there is no LLM result (D-007). The heuristic pass is used on its own
+        # and the result is reported with parsing_method="heuristic".
+        if not self.llm_service.has_provider():
+            return None
+
         # Clean and truncate text
         text = text[:9000]  # Limit for LLM
         

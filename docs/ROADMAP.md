@@ -31,9 +31,15 @@ tokens are bought. J3 can run in parallel with R2 if a second person joins.
   worker count; API exits with instructions when Redis is down or SQLite is configured;
   `alembic upgrade head` + `alembic check` clean on Postgres; 283 tests pass. Root cause of most
   of the delay: `localhost` on Windows tries IPv6 first (+2 s per connection) → URLs use 127.0.0.1.
-- [ ] **F0.4 · AI status contract (S)** — `app/ai/__init__.py` exposes `available()` and an
+- [x] **F0.4 · AI status contract (S)** — `app/ai/__init__.py` exposes `available()` and an
   `AIUnavailable` result; every existing LLM caller goes through it and returns
   `status="unavailable"` instead of placeholder text. (The real Anthropic client comes in Phase AI.)
+  — done 2026-11-29: `llm_service` raises `AIUnavailableError`/`AIFailedError` instead of placeholder
+  text; fake `local` provider and 3 disguised heuristic substitutes removed (1,620 → 1,199 lines); all
+  10 call sites handled (chat/feedback → 503 `unavailable`, no invented score; job-specific questions
+  report status; optimizer output labelled `engine`; parsers report `heuristic`). Live: chat answers
+  503 in 0.18 s. 297 tests pass (12 new). Found and fixed a blocking crash on the way: Analytics
+  raised on `InterviewSession.job_role` for every user with a mock interview (regression test added).
 - [ ] **F0.5 · Golden set + eval harness (L)** — `Backend/tests/golden/`: 25+ anonymised resumes
   (one-column, two-column, tables, DOCX, scanned, fresher, senior, Indian and US formats) with
   hand-checked expected JSON. `Backend/eval/parse_eval.py` scores per field: exact (email, phone,
@@ -205,3 +211,7 @@ Findings outside the current task go here as one line (`date · finding · sugge
 - 2026-11-28 · `/health/ready` waits the full 1 s worker-ping timeout on every call; cache the worker count ~10 s · P5.5
 - 2026-11-28 · Dev data in the old SQLite file (`Backend/grobs.db`) was not migrated to Postgres; dev accounts must be re-created · none (dev only)
 - 2026-11-28 · `datetime.utcnow()` deprecation warnings across services and pipeline · P6.3
+- 2026-11-29 · `POST /api/interview/questions` without a resume returns 3 hardcoded questions, ignores `job_description`, and its flat-list response drops `job_specific_status` · I4.1
+- 2026-11-29 · `websocket_router` calls `llm_service.stream_chat_async`, which does not exist (AI streaming always crashed); router is removed in P5.3 · P5.3
+- 2026-11-29 · `AIChat.jsx` catch-block shows canned keyword-matched replies as if the AI answered; since F0.4 the backend returns 503 `unavailable`, so users still see fake answers until the frontend is fixed · F0.6
+- 2026-11-29 · Rule-based optimizer still adds "inferable" gap skills to resumes (`_optimize_heuristically`) — now labelled `engine: rule_based`, but adding skills violates CLAUDE.md §3 · F0.6 / R2.3

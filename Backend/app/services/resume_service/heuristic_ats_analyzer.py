@@ -54,6 +54,7 @@ from sklearn.metrics.pairwise import cosine_similarity
 
 from app.models import Resume
 from app.services.llm_service import llm_service
+from app.ai import AIUnavailableError
 
 logger = logging.getLogger(__name__)
 
@@ -1175,6 +1176,8 @@ Return ONLY a valid JSON object with EXACTLY these fields:
             ],
         }
         return await llm_service.generate_structured_output_async(prompt, schema, provider=provider)
+    except AIUnavailableError:
+        return None  # expected without an AI key: the caller returns the labelled rule-based report
     except Exception as exc:
         logger.error("LLM ATS analysis failed: %s", exc)
         return None

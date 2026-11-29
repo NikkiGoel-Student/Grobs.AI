@@ -3,6 +3,7 @@ Interview preparation AI service.
 Uses the unified LLM service for all AI operations.
 """
 import json
+import logging
 import os
 import re
 import random
@@ -11,6 +12,9 @@ from app.models import Resume
 
 # Use unified LLM service
 from app.services.llm_service import llm_service
+from app.ai import AIError, AIStatus
+
+logger = logging.getLogger(__name__)
 
 # Comprehensive behavioral questions pool
 BEHAVIORAL_QUESTIONS = [
@@ -118,11 +122,15 @@ def generate_interview_questions(resume: Resume, job_description: str = "") -> D
     technical = _generate_technical_questions(current_role, technologies)
     role_specific = _generate_role_questions(current_role, resume)
     
-    # AI questions using unified LLM service
+    # Job-specific questions need AI; the curated questions above never do (D-013).
+    ai_questions: List[Dict] = []
+    job_specific = {"status": "not_requested", "reason": "No job description was provided."}
     if job_description:
-        ai_questions = _generate_ai_questions(resume, job_description)
-    else:
-        ai_questions = []
+        try:
+            ai_questions = _generate_ai_questions(resume, job_description)
+            job_specific = {"status": AIStatus.OK.value}
+        except AIError as e:
+            job_specific = {"status": e.status.value, "reason": e.reason}
     
     return {
         'role': current_role,
@@ -133,6 +141,7 @@ def generate_interview_questions(resume: Resume, job_description: str = "") -> D
             'role_specific_questions': role_specific,
             'job_specific_questions': ai_questions,
         },
+        'job_specific_status': job_specific,
         'preparation_tips': _generate_tips(current_role),
         'estimated_duration': '30-45 minutes'
     }
@@ -287,11 +296,12 @@ Return a JSON array with objects containing: question, why_important, sample_ans
             return valid_questions
         
         return []
-        
+
+    except AIError:
+        raise
     except Exception as e:
-        print(f"Error generating AI questions: {e}")
-        # Return empty list instead of failing - other question types will still work
-        return []
+        logger.error(f"Unexpected error generating job-specific questions: {e}")
+        raise AIError()
 
 
 def _generate_tips(role: str, technologies: List[str] = None) -> List[str]:

@@ -26,3 +26,14 @@ class TestAnalytics:
         assert res.status_code == 200
         data = res.json()
         assert "applicationTrend" in data["keyMetrics"]
+
+
+def test_analytics_with_an_interview_session(client, auth_headers):
+    """Regression: analytics crashed ('job_role') for any user who had an interview session."""
+    created = client.post("/api/interview/sessions", json={
+        "job_title": "Data Analyst", "company": "Acme",
+        "interview_type": "behavioral", "difficulty": "easy",
+    }, headers=auth_headers)
+    assert created.status_code in (200, 201)
+    res = client.get("/api/analytics/user?time_range=30d", headers=auth_headers)
+    assert res.status_code == 200

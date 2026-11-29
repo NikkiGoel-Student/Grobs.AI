@@ -172,7 +172,7 @@ async def get_user_analytics(
         recent_activity.append({
             "id": f"interview_{session.id}",
             "type": "interview",
-            "title": f"Mock Interview - {session.job_role or 'General'}",
+            "title": f"Mock Interview - {session.job_title or 'General'}",
             "time": time_str,
             "status": "success" if session.status == "completed" else "info"
         })

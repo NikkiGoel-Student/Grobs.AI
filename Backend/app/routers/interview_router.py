@@ -2,6 +2,7 @@
 Interview router for mock interviews and practice sessions.
 """
 from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi.responses import JSONResponse
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from datetime import datetime, timedelta
@@ -21,6 +22,7 @@ from app.schemas.ai import (
 from app.utils.dependencies import get_current_user
 from app.services.ai_services.interview_ai import generate_interview_questions
 from app.services.llm_service import llm_service
+from app.ai import AIError, unavailable_payload
 
 router = APIRouter(prefix="/api/interview", tags=["Interview"])
 
@@ -93,14 +95,10 @@ Conversation history:
 
 Assistant:"""
 
-        # Use LLM service to generate response
         response = llm_service.generate_text(prompt)
-        
-        return {"reply": response.content}
-    except Exception as e:
-        print(f"Error in AI Chat: {e}")
-        # Fallback response if LLM fails
-        return {"reply": "I'm having a bit of trouble connecting to my brain right now. Could you try rephrasing your question?"}
+        return {"status": "ok", "reply": response.content}
+    except AIError as e:
+        return JSONResponse(status_code=503, content=unavailable_payload(e, "career_chat", reply=None))
 
 @router.post("/questions")
 async def generate_questions(
@@ -525,8 +523,8 @@ Provide feedback in this JSON format:
                 }
             )
             
-            if isinstance(response, dict):
-                answer.score = response.get('score', 0)
+            if isinstance(response, dict) and "error" not in response:
+                answer.score = response.get('score')
                 answer.feedback = response.get('feedback', '')
                 answer.strengths = response.get('strengths', [])
                 answer.improvements = response.get('improvements', [])
@@ -536,17 +534,14 @@ Provide feedback in this JSON format:
                 
                 db.commit()
                 
-        except Exception as e:
-            print(f"Error generating feedback: {e}")
-            # Provide fallback feedback
-            answer.score = 70
-            answer.feedback = "Good attempt! Consider being more specific with examples."
-            answer.strengths = ["Clear communication"]
-            answer.improvements = ["Add more specifics"]
-            answer.suggested_improvements = ["Use the STAR method"]
-            db.commit()
+        except AIError as e:
+            return JSONResponse(
+                status_code=503,
+                content=unavailable_payload(e, "interview_feedback", question_id=question_id),
+            )
     
     return {
+        "status": "ok",
         "question_id": question_id,
         "answer": {
             "answer_text": answer.answer_text,
