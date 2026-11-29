@@ -91,6 +91,12 @@ async def stream_ai_advice(websocket: WebSocket, query: str, user_id: int):
     """Stream LLM advice token-by-token for perceived speed."""
     llm_service = LLMService()
 
+    if not llm_service.has_provider():
+        from app.ai import AIUnavailableError, unavailable_payload
+        await websocket.send_json({"type": "advice_chunk", "content": "",
+                                   **unavailable_payload(AIUnavailableError(), "career_chat")})
+        return
+
     try:
         async for chunk in llm_service.stream_chat_async(
             messages=[{"role": "user", "content": query}]

@@ -429,7 +429,8 @@ class TestATSScoreCalculation:
             ]
         }
         
-        with patch("app.services.resume_service.ats_analyzer.llm_service.generate_structured_output", new_callable=MagicMock) as mock_gen:
+        # Premise: an AI provider is configured (otherwise the LLM is never called, by design)
+        with patch("app.services.llm_service.llm_service.has_provider", return_value=True),              patch("app.services.resume_service.ats_analyzer.llm_service.generate_structured_output", new_callable=MagicMock) as mock_gen:
             mock_gen.return_value = mock_llm_result
             jd = "Looking for a Python developer with Django experience"
             result = await calculate_ats_score(sample_resume, jd)
@@ -442,7 +443,8 @@ class TestATSScoreCalculation:
     
     @pytest.mark.anyio
     async def test_calculate_ats_score_llm_failure_fallback(self, sample_resume):
-        with patch("app.services.resume_service.ats_analyzer.llm_service.generate_structured_output", new_callable=MagicMock) as mock_gen:
+        # Premise: an AI provider is configured (otherwise the LLM is never called, by design)
+        with patch("app.services.llm_service.llm_service.has_provider", return_value=True),              patch("app.services.resume_service.ats_analyzer.llm_service.generate_structured_output", new_callable=MagicMock) as mock_gen:
             mock_gen.return_value = None
             jd = "Some job description"
             result = await calculate_ats_score(sample_resume, jd)
@@ -454,7 +456,8 @@ class TestATSScoreCalculation:
     
     @pytest.mark.anyio
     async def test_calculate_ats_score_empty_jd(self, sample_resume):
-        with patch("app.services.resume_service.ats_analyzer.llm_service.generate_structured_output", new_callable=MagicMock) as mock_gen:
+        # Premise: an AI provider is configured (otherwise the LLM is never called, by design)
+        with patch("app.services.llm_service.llm_service.has_provider", return_value=True),              patch("app.services.resume_service.ats_analyzer.llm_service.generate_structured_output", new_callable=MagicMock) as mock_gen:
             mock_gen.return_value = None
             result = await calculate_ats_score(sample_resume, "")
             assert result is not None

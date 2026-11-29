@@ -37,7 +37,7 @@ Environment at baseline: no `.env` (no LLM key), no Redis, SQLite, 0 jobs in the
 | X1 | PII encrypted in columns but plaintext inside `parsed_data` JSON | R1.3 |
 | X2 | Sync LLM/CPU calls inside `async` endpoints block the whole server | R1.6, I4.4 |
 | X3 | In-memory per-process cache and rate limiter (wrong with >1 worker, unbounded) | R1.8, P5.7 |
-| X4 | Fake/placeholder output presented as real | F0.6, R2.3, I4.2 |
+| X4 | Fake/placeholder output presented as real — backend AI calls fixed in F0.4 (explicit `unavailable`/`failed`, no placeholder replies, rule-based output labelled); fake UI numbers remain | F0.4 ✓, F0.6, R2.3 |
 | X5 | Tailwind + Bootstrap both loaded | P5.6 |
 | X6 | 276 tests pass but mock the broken parts; no ground-truth tests | F0.5 |
 | X7 | Not a git repository — no history or rollback | F0.1 |

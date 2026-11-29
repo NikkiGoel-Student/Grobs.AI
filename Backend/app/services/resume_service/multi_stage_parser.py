@@ -45,14 +45,19 @@ class MultiStageParser:
         raw_data_obj = self.extractor.parse_resume(raw_text)
         raw_data = raw_data_obj.to_structured_resume().dict()
         
+        # Stages 2-3 need an AI provider; without one they are skipped, not faked (D-007, D-013).
+        if not self.llm_service.has_provider():
+            logger.info("No AI provider: skipping LLM verification and standardization stages")
+            return raw_data
+
         # Stage 2: Verification
         logger.info("Stage 2: Verifying data with LLM reasoning")
         verified_data = await self._verify_context(raw_data)
-        
+
         # Stage 3: Standardization
         logger.info("Stage 3: Standardizing skills and taxonomy")
         standardized_data = await self._standardize_taxonomy(verified_data)
-        
+
         return standardized_data
 
     async def _verify_context(self, data: Dict[str, Any]) -> Dict[str, Any]:

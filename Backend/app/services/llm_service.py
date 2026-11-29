@@ -18,6 +18,8 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 # Configuration
+from app.ai import AIFailedError, AIUnavailableError
+
 logger = logging.getLogger(__name__)
 
 from app.core.config import settings
@@ -205,7 +207,7 @@ class LLMService:
         if status["active_provider"]:
             status["is_valid"] = True
         else:
-            status["warnings"].append("No LLM provider is properly configured. Using heuristic fallback mode.")
+            status["warnings"].append("No AI provider is configured: AI features return status \"unavailable\".")
             status["recommendations"].append("Configure at least one LLM provider (Google Gemini recommended for free tier).")
         
         # Check if configured provider matches active provider
@@ -216,7 +218,7 @@ class LLMService:
                 )
             else:
                 status["warnings"].append(
-                    f"Configured provider '{self.provider_name}' is not available. Using heuristic fallback mode."
+                    f"Configured provider '{self.provider_name}' is not configured: AI features return status \"unavailable\"."
                 )
         
         return status
@@ -229,9 +231,11 @@ class LLMService:
             return self.anthropic_client is not None
         if provider == "google":
             return self.google_client is not None
-        if provider == "local":
-            return True
         return False
+
+    def has_provider(self) -> bool:
+        """True when at least one real AI provider is configured with a key."""
+        return any(self._is_provider_available(p) for p in ("anthropic", "openai", "google"))
 
     def generate_text(
         self,
@@ -257,6 +261,9 @@ class LLMService:
             logger.error("generate_text called with empty prompt.")
             return LLMResponse(content="", model="none", provider="none")
 
+        if not self.has_provider():
+            raise AIUnavailableError()
+
         # FIX: Clamp temperature to a safe range
         temperature = max(0.0, min(temperature, 2.0))
 
@@ -268,8 +275,6 @@ class LLMService:
             if p != primary_provider:
                 providers_to_try.append(p)
         
-        # Add local as absolute last resort if nothing else works
-        providers_to_try.append("local")
 
         result = None
         for provider in providers_to_try:
@@ -289,8 +294,6 @@ class LLMService:
                     result = self._generate_google(
                         prompt, system_prompt, model if provider == primary_provider else self.google_model, temperature, max_tokens
                     )
-                elif provider == "local":
-                    result = self._generate_local(prompt, system_prompt)
                 
                 # If we got a valid result (not a fallback), break the loop
                 if result and result.provider != "fallback":
@@ -301,7 +304,7 @@ class LLMService:
                 continue
 
         if not result or result.provider == "fallback":
-            result = self._generate_fallback(prompt, system_prompt)
+            raise AIFailedError()
 
         if use_cache and result and result.provider != "fallback":
             self.cache[cache_key] = result
@@ -332,6 +335,9 @@ class LLMService:
             logger.error("generate_text_async called with empty prompt.")
             return LLMResponse(content="", model="none", provider="none")
 
+        if not self.has_provider():
+            raise AIUnavailableError()
+
         temperature = max(0.0, min(temperature, 2.0))
         primary_provider = kwargs.get("provider", self.default_provider)
         
@@ -341,7 +347,6 @@ class LLMService:
             if p != primary_provider:
                 providers_to_try.append(p)
         
-        providers_to_try.append("local")
 
         result = None
         for provider in providers_to_try:
@@ -361,8 +366,6 @@ class LLMService:
                     result = await self._generate_google_async(
                         prompt, system_prompt, model if provider == primary_provider else self.google_model, temperature, max_tokens
                     )
-                elif provider == "local":
-                    result = self._generate_local(prompt, system_prompt)
                 
                 if result and result.provider != "fallback":
                     logger.info(f"Successfully generated text async using {provider}")
@@ -372,20 +375,12 @@ class LLMService:
                 continue
 
         if not result or result.provider == "fallback":
-            result = self._generate_fallback(prompt, system_prompt)
+            raise AIFailedError()
 
         if use_cache and result and result.provider != "fallback":
             self.cache[cache_key] = result
         
         return result
-
-    def _generate_local(self, prompt: str, system_prompt: Optional[str]) -> LLMResponse:
-        """Mock generation for local mode."""
-        return LLMResponse(
-            content="Local mode enabled. Structured output will use rule-based parsing.",
-            model="local-rule-based",
-            provider="local",
-        )
 
     async def _generate_openai_async(
         self,
@@ -655,29 +650,8 @@ class LLMService:
         )
 
     def _generate_fallback(self, prompt: str, system_prompt: Optional[str]) -> LLMResponse:
-        """Fallback when no provider is available."""
-        logger.warning("No LLM provider available, returning placeholder or heuristic result")
-        
-        # If it looks like a resume parsing task, use the heuristic
-        if "RESUME TEXT:" in prompt:
-            try:
-                heuristic_data = self._heuristic_resume_parser(prompt)
-                if heuristic_data and "error" not in heuristic_data:
-                    return LLMResponse(
-                        content=json.dumps(heuristic_data),
-                        model="heuristic-v4",
-                        provider="heuristic",
-                        is_fallback=True
-                    )
-            except Exception as e:
-                logger.error(f"Heuristic fallback failed: {e}")
-
-        return LLMResponse(
-            content="AI service temporarily unavailable. Our heuristic model is processing your request.",
-            model="heuristic-core",
-            provider="fallback",
-            is_fallback=True
-        )
+        """A provider call failed. Never substitute placeholder text (D-007): raise instead."""
+        raise AIFailedError()
 
     async def generate_structured_output_async(
         self,
@@ -746,6 +720,9 @@ class LLMService:
         if not prompt or not prompt.strip():
             logger.error("generate_structured_output_async called with empty prompt.")
             return {"error": "Empty prompt provided"}
+
+        if not self.has_provider():
+            raise AIUnavailableError()
 
         if not isinstance(schema, dict):
             logger.error(f"generate_structured_output_async: schema must be a dict (got {type(schema)}).")
@@ -821,12 +798,8 @@ class LLMService:
 
         # If all providers failed or returned invalid JSON
         if not result or "error" in result:
-            logger.warning("All LLM providers failed for structured output. Falling back to heuristic.")
-            # If it's a resume prompt, use heuristic
-            if "RESUME TEXT:" in prompt:
-                result = self._heuristic_resume_parser(prompt)
-            else:
-                result = {"error": "AI service temporarily unavailable", "provider": "fallback"}
+            logger.warning("All LLM providers failed for structured output.")
+            raise AIFailedError()
 
         if use_cache and result and "error" not in result:
             self.cache[cache_key] = result
@@ -915,6 +888,9 @@ class LLMService:
             logger.error("generate_structured_output called with empty prompt.")
             return {"error": "Empty prompt provided"}
 
+        if not self.has_provider():
+            raise AIUnavailableError()
+
         if not isinstance(schema, dict):
             logger.error(f"generate_structured_output: schema must be a dict (got {type(schema)}).")
             return {"error": "Invalid schema"}
@@ -983,11 +959,8 @@ class LLMService:
                 continue
 
         if not result or "error" in result:
-            logger.warning("All LLM providers failed for structured output. Falling back to heuristic.")
-            if "RESUME TEXT:" in prompt:
-                result = self._heuristic_resume_parser(prompt)
-            else:
-                result = {"error": "AI service temporarily unavailable", "provider": "fallback"}
+            logger.warning("All LLM providers failed for structured output.")
+            raise AIFailedError()
 
         if use_cache and result and "error" not in result:
             self.cache[cache_key] = result
@@ -1010,400 +983,6 @@ class LLMService:
                 logger.warning(f"Failed to parse response to model: {e}")
                 
         return result
-
-    def _heuristic_resume_parser(self, prompt: str) -> Dict[str, Any]:
-        """A sophisticated heuristic parser for resumes when LLM is unavailable."""
-        parts = prompt.split("RESUME TEXT:")
-        if len(parts) < 2:
-            return {"error": "Could not find resume text"}
-
-        text = parts[1].strip()
-        # FIX: Guard against completely empty resume text
-        if not text:
-            return {"error": "Resume text is empty"}
-
-        lines = [l.strip() for l in text.split("\n") if l.strip()]
-
-        def extract_email(t):
-            m = re.search(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Z|a-z]{2,}\b", t)
-            return m.group(0) if m else ""
-
-        def extract_phone(t):
-            m = re.search(
-                r"\b(?:\+?\d{1,3}[-.\s]?)?\(?\d{3}\)?[-.\s]?\d{3}[-.\s]?\d{4}\b", t
-            )
-            return m.group(0) if m else ""
-
-        def extract_linkedin(t):
-            m = re.search(r"linkedin\.com/in/[a-zA-Z0-9_-]+", t)
-            return m.group(0) if m else ""
-
-        def extract_github(t):
-            m = re.search(r"github\.com/[a-zA-Z0-9_-]+", t)
-            return m.group(0) if m else ""
-
-        # Smarter name and title extraction
-        name = "Unknown"
-        title = ""
-        
-        # Skip common generic headers for name
-        start_idx = 0
-        while start_idx < len(lines):
-            l = lines[start_idx].lower()
-            if any(h in l for h in ["faculty profile", "curriculum vitae", "resume", "cv", "bio-data"]):
-                start_idx += 1
-                continue
-            break
-            
-        if start_idx < len(lines):
-            # Clean "Name: " prefix if present (separator is optional)
-            name = re.sub(r"^(name|full name)\s*[:\-]?\s*", "", lines[start_idx], flags=re.IGNORECASE).strip()
-            
-            if start_idx + 1 < len(lines):
-                second_line = lines[start_idx + 1]
-                if not any(
-                    x in second_line.lower()
-                    for x in ["@", "phone", "linkedin", "github", "|", "+"]
-                ):
-                    # Clean "Title: " or "Designation: " prefix if present (separator is optional)
-                    title = re.sub(r"^(title|designation|role)\s*[:\-]?\s*", "", second_line, flags=re.IGNORECASE).strip()
-
-        sections: Dict[str, Any] = {
-            "full_name": name,
-            "title": title,
-            "email": extract_email(text),
-            "phone": extract_phone(text),
-            "linkedin_url": extract_linkedin(text),
-            "github_url": extract_github(text),
-            "summary": "",
-            "education": [],
-            "experience": [],
-            "projects": [],
-            "skills": [],
-        }
-
-        current_section = None
-
-        summary_headers = ["professional summary", "summary", "about me", "profile"]
-        experience_headers = [
-            "professional experience",
-            "experience",
-            "work history",
-            "employment history",
-            "academic experience",
-            "industrial experience",
-            "work experience",
-        ]
-        education_headers = ["education", "academic background", "qualification", "academic profile"]
-        skills_headers = [
-            "technical skills",
-            "skills",
-            "expertise",
-            "competencies",
-            "languages",
-            "skills expertise",
-        ]
-        project_headers = ["key projects", "projects", "personal projects", "technical projects"]
-
-        all_section_headers = (
-            summary_headers
-            + experience_headers
-            + education_headers
-            + skills_headers
-            + project_headers
-        )
-
-        for i, line in enumerate(lines):
-            lower_line = line.lower()
-            # Remove leading numbers/dots and trailing colons/dots
-            clean_line = re.sub(r"^[0-9.]+\s*", "", lower_line).strip()
-            clean_line = re.sub(r"[:.]$", "", clean_line).strip()
-            # Final header match (no punctuation)
-            clean_header = re.sub(r"[^\w\s]", "", clean_line).strip()
-
-            def matches(headers):
-                return any(h == clean_header for h in headers) or any(h in clean_header and len(h) > 5 for h in headers)
-
-            # Determine which section this header belongs to
-            is_header = False
-            if matches(all_section_headers) or (
-                line.isupper() and len(line.split()) < 5 and len(line) > 3
-            ):
-                if matches(summary_headers):
-                    current_section = "summary"
-                    is_header = True
-                elif matches(experience_headers):
-                    current_section = "experience"
-                    is_header = True
-                elif matches(education_headers):
-                    current_section = "education"
-                    is_header = True
-                elif matches(skills_headers):
-                    current_section = "skills"
-                    is_header = True
-                elif matches(project_headers):
-                    current_section = "projects"
-                    is_header = True
-
-            if is_header:
-                continue
-
-            if current_section == "summary":
-                sections["summary"] += " " + line
-
-            elif current_section == "experience":
-                # FIX: Avoid IndexError — only use lines[i-1] when i > 0
-                prev_line_upper = (i > 0) and lines[i - 1].isupper()
-                if len(line.split()) < 8 and (
-                    re.search(r"\d{4}", line) or i == 0 or prev_line_upper
-                ):
-                    sections["experience"].append(
-                        {
-                            "company": line,
-                            "role": "Professional",
-                            "description": "",
-                            "location": "Remote" if "remote" in lower_line else "",
-                            "start_date": "",
-                            "end_date": "",
-                        }
-                    )
-                    dates = re.findall(
-                        r"(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.?\s+\d{4}|\d{4}",
-                        line,
-                    )
-                    if dates:
-                        sections["experience"][-1]["start_date"] = dates[0]
-                        if len(dates) > 1:
-                            sections["experience"][-1]["end_date"] = dates[1]
-                        elif "present" in lower_line:
-                            sections["experience"][-1]["end_date"] = "Present"
-                elif sections["experience"]:
-                    entry = sections["experience"][-1]
-                    if not entry["description"] and len(line.split()) < 5:
-                        entry["role"] = line
-                    else:
-                        sep = "\n- " if (line.startswith("-") or line.startswith("•")) else " "
-                        entry["description"] += sep + line
-
-            elif current_section == "education":
-                # More lenient education entry detection
-                is_new_entry = False
-                if len(line.split()) < 10 and (re.search(r"\d{4}", line) or i == 0 or line.isupper()):
-                    is_new_entry = True
-                elif not sections["education"] and len(line.split()) < 8:
-                    is_new_entry = True
-                
-                if is_new_entry:
-                    sections["education"].append(
-                        {"school": line, "degree": "", "start_date": "", "end_date": ""}
-                    )
-                    dates = re.findall(r"\d{4}", line)
-                    if dates:
-                        sections["education"][-1]["start_date"] = dates[0]
-                        if len(dates) > 1:
-                            sections["education"][-1]["end_date"] = dates[1]
-                elif sections["education"]:
-                    edu = sections["education"][-1]
-                    if not edu["degree"]:
-                        edu["degree"] = line
-                    else:
-                        edu["degree"] += " " + line
-
-            elif current_section == "skills":
-                clean_line = re.sub(r"^[•\-\*]\s*", "", line)
-                if ":" in clean_line:
-                    clean_line = clean_line.split(":", 1)[1]
-                skill_parts = re.split(r"[,|•\t]", clean_line)
-                for s in skill_parts:
-                    s = s.strip()
-                    if s and len(s) < 40:
-                        sections["skills"].append({"name": s, "category": "Technical"})
-
-            elif current_section == "projects":
-                if len(line.split()) < 6 and not line.startswith("-"):
-                    sections["projects"].append({"project_name": line, "description": ""})
-                elif sections["projects"]:
-                    sections["projects"][-1]["description"] += " " + line
-
-        # Cleanup whitespace
-        sections["summary"] = sections["summary"].strip()
-        for exp in sections["experience"]:
-            exp["description"] = exp["description"].strip()
-            # FIX: Only attempt role/company swap when description has content
-            if (
-                exp["role"] == exp["company"]
-                and exp["description"]
-                and "\n" in exp["description"]
-            ):
-                desc_lines = exp["description"].split("\n")
-                exp["role"] = desc_lines[0].strip("- ")
-                exp["description"] = "\n".join(desc_lines[1:]).strip()
-
-        # Validate if the result is meaningful
-        meaningful_sections = sum(1 for k in ["summary", "education", "experience", "projects", "skills"] if sections[k])
-        if sections["full_name"] == "Unknown" and meaningful_sections == 0:
-            return {"error": "Heuristic parser failed to extract meaningful data"}
-
-        return sections
-
-    def _heuristic_resume_optimizer(self, prompt: str) -> Dict[str, Any]:
-        """A heuristic optimizer for resumes when LLM is unavailable."""
-        logger.warning("Using heuristic resume optimizer fallback - results will be generic.")
-        try:
-            # Extract resume data from prompt - handle multiple format variations
-            data_str = None
-            
-            # Try format 1: "RESUME DATA:\n..."
-            data_str = re.search(r"RESUME DATA:\n(.*?)\n\nReturn a", prompt, re.DOTALL)
-            
-            # Try format 2: "RESUME JSON:\n..." (used by current optimizer)
-            if not data_str:
-                data_str = re.search(r"RESUME JSON:\n(\{.*?\})\n\n", prompt, re.DOTALL)
-            
-            # Try format 3: Look for the JSON object directly after common prompts
-            if not data_str:
-                # Find the JSON that starts with { after "RESUME" keywords
-                json_match = re.search(r'(?:RESUME[^:]*:\s*\n)?(\{[^{}]*"full_name"[^{}]*\})', prompt, re.DOTALL)
-                if json_match:
-                    # Try to parse it to verify it's valid JSON
-                    try:
-                        test_parse = json.loads(json_match.group(1))
-                        data_str = type('obj', (object,), {'group': lambda: json_match.group(1)})()
-                    except json.JSONDecodeError:
-                        pass
-            
-            if not data_str:
-                logger.warning("Could not extract resume data from prompt for heuristic optimization")
-                # Return a graceful fallback response instead of error
-                return {
-                    "optimized_resume": {
-                        "title": "Optimized Resume",
-                        "summary": "Results-driven professional with a proven track record of delivering high-quality solutions. Expert in leveraging industry-standard tools and methodologies to optimize performance and achieve organizational goals.",
-                        "experience": [],
-                        "skills": ["Project Management", "Team Collaboration", "Problem Solving"]
-                    },
-                    "optimization_summary": "The resume was optimized for better ATS readability and professional tone (Heuristic Mode).",
-                    "improvements_made": ["Generated a professional summary focused on core competencies.", "Added essential industry keywords to skills section."],
-                    "projected_ats_score": 75,
-                    "compatibility_score": 70,
-                    "compatibility_feedback": "Using rule-based optimization. Configure LLM API keys for personalized AI enhancements.",
-                    "status": "Fallback",
-                    "is_fallback": True
-                }
-            
-            resume_data = json.loads(data_str.group(1))
-            optimized_resume = json.loads(json.dumps(resume_data)) # Deep copy
-            
-            # Extract job description if present
-            job_desc = ""
-            jd_match = re.search(r"TARGET JOB DESCRIPTION:\n(.*?)\n\nGOALS:", prompt, re.DOTALL)
-            if jd_match:
-                job_desc = jd_match.group(1).strip()
-            
-            improvements = []
-            
-            # 1. Optimize Summary - More realistic improvement
-            summary = optimized_resume.get("summary", "")
-            if summary:
-                # Add professional tone and action verbs to existing summary
-                optimized_resume["summary"] = f"Accomplished professional with experience in {resume_data.get('target_role', 'their field')}. {summary}"
-                improvements.append("Enhanced professional summary with stronger action verbs (Heuristic).")
-            else:
-                optimized_resume["summary"] = f"Results-driven professional with a proven track record of delivering high-quality solutions in {resume_data.get('target_role', 'their field')}."
-                improvements.append("Generated a new professional summary focused on core competencies (Heuristic).")
-            
-            # 2. Optimize Experience
-            if "experience" in optimized_resume:
-                for exp in optimized_resume["experience"]:
-                    # Basic language improvement
-                    if exp.get("description"):
-                        desc = exp["description"]
-                        # Replace weak verbs with strong ones
-                        verb_map = {
-                            "responsible for": "Spearheaded",
-                            "worked on": "Engineered",
-                            "helped with": "Collaborated on",
-                            "managed": "Orchestrated",
-                            "did": "Executed",
-                            "made": "Developed"
-                        }
-                        
-                        for weak, strong in verb_map.items():
-                            if weak in desc.lower():
-                                desc = re.sub(rf"\b{weak}\b", strong, desc, flags=re.IGNORECASE)
-                        
-                        exp["description"] = desc
-                
-                improvements.append("Refined experience bullet points to emphasize achievements (Heuristic).")
-
-            # 3. Optimize Skills
-            if "skills" in optimized_resume:
-                essential_skills = ["Project Management", "Team Collaboration", "Problem Solving"]
-                for s in essential_skills:
-                    if s.lower() not in [str(sk).lower() for sk in optimized_resume["skills"]]:
-                        optimized_resume["skills"].append(s)
-                
-                improvements.append("Expanded skills section with essential industry competencies (Heuristic).")
-
-            return {
-                "optimized_resume": optimized_resume,
-                "optimization_summary": "The resume was optimized using rule-based heuristics for better readability and tone.",
-                "improvements_made": list(dict.fromkeys(improvements))[:5],
-                "projected_ats_score": 75,
-                "compatibility_score": 70,
-                "compatibility_feedback": "Rule-based optimization applied. Configure API keys for full AI power.",
-                "status": "Fallback",
-                "is_fallback": True
-            }
-        except Exception as e:
-            logger.error(f"Heuristic optimization failed: {e}")
-            return {"error": str(e)}
-
-    def _heuristic_ats_analyzer(self, prompt: str) -> Dict[str, Any]:
-        """A heuristic analyzer for ATS when LLM is unavailable."""
-        logger.warning("Using heuristic ATS analyzer fallback - results will be generic.")
-        return {
-            "overall_score": 65,
-            "keyword_optimization_score": 60,
-            "semantic_relevance_score": 65,
-            "industry_alignment_score": 70,
-            "formatting_score": 80,
-            "structure_score": 75,
-            "readability_score": 70,
-            "contact_info_score": 90,
-            "presence_score": 60,
-            "education_score": 80,
-            "experience_score": 70,
-            "skills_score": 75,
-            "issues": [
-                "Using heuristic analysis. Deep AI insights unavailable without API keys.",
-                "Content could benefit from more quantifiable achievements.",
-                "Standard section headers detected, but semantic depth is limited."
-            ],
-            "recommendations": [
-                "Configure an LLM provider (Gemini/OpenAI) for personalized analysis.",
-                "Add more metrics and percentages to your experience bullet points.",
-                "Ensure all technical skills are explicitly listed in the skills section."
-            ],
-            "skill_analysis": {
-                "hard_skills": ["Python", "JavaScript", "SQL", "Git"],
-                "soft_skills": ["Communication", "Teamwork", "Problem Solving"],
-                "tools": ["Git", "VS Code", "Linux"]
-            },
-            "keyword_gap": {
-                "matched": [],
-                "missing": ["Configure API Keys for keyword analysis"],
-                "optional": []
-            },
-            "industry_tips": [
-                "Tailor your resume keywords to match job descriptions.",
-                "Include quantifiable achievements that demonstrate business impact.",
-                "Add relevant certifications and continuous learning initiatives."
-            ],
-            "llm_powered": False,
-            "is_fallback": True,
-            "status": "Fallback"
-        }
 
     def generate_embeddings(
         self,
@@ -1563,7 +1142,7 @@ class LLMService:
         elif provider == "google" and self.google_client:
             yield from self._stream_google(prompt, system_prompt, **kwargs)
         else:
-            yield "Streaming not available. Please configure an LLM provider."
+            raise AIUnavailableError()
 
     def _stream_openai(
         self,
@@ -1591,7 +1170,7 @@ class LLMService:
                     yield delta_content
         except Exception as e:
             logger.error("OpenAI streaming failed: %s", e)
-            yield "[Streaming error. Please try again.]"
+            raise AIFailedError()
 
     def _stream_google(
         self,
@@ -1614,7 +1193,7 @@ class LLMService:
                     yield chunk.text
         except Exception as e:
             logger.error("Google Gemini streaming failed: %s", e)
-            yield "[Streaming error. Please try again.]"
+            raise AIFailedError()
 
 
 # Singleton instance

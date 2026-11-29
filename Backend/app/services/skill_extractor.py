@@ -60,6 +60,10 @@ class SkillExtractor:
         ONLY return the JSON object.
         """
         
+        # Without an AI provider only the keyword extraction is used (D-013).
+        if not self.llm_service.has_provider():
+            return [], []
+
         try:
             response = await self.llm_service.generate_text_async(
                 prompt=prompt,

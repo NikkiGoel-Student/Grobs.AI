@@ -336,7 +336,8 @@ class TestSkillExtractor:
         job_title = "Senior Python Developer"
         job_description = "Looking for experienced Python developer with Django, Flask, and PostgreSQL skills"
         
-        with patch.object(skill_extractor.llm_service, 'generate_text_async', new_callable=AsyncMock) as mock_llm:
+        # Premise: an AI provider is configured (without one the LLM step is skipped, see below)
+        with patch.object(skill_extractor.llm_service, 'has_provider', return_value=True),              patch.object(skill_extractor.llm_service, 'generate_text_async', new_callable=AsyncMock) as mock_llm:
             mock_llm.return_value.content = '{"skills": ["Python", "Django", "Flask", "PostgreSQL"], "tags": ["Backend", "Database"]}'
             
             skills, tags = await skill_extractor.extract_with_llm(job_title, job_description)
@@ -352,7 +353,7 @@ class TestSkillExtractor:
         job_title = "Software Engineer"
         job_description = "General software development role"
         
-        with patch.object(skill_extractor.llm_service, 'generate_text_async', new_callable=AsyncMock) as mock_llm:
+        with patch.object(skill_extractor.llm_service, 'has_provider', return_value=True),              patch.object(skill_extractor.llm_service, 'generate_text_async', new_callable=AsyncMock) as mock_llm:
             mock_llm.side_effect = Exception("LLM API Error")
             
             skills, tags = await skill_extractor.extract_with_llm(job_title, job_description)
@@ -360,6 +361,15 @@ class TestSkillExtractor:
             # Should fall back gracefully
             assert isinstance(skills, list)
             assert isinstance(tags, list)
+
+    @pytest.mark.anyio
+    @pytest.mark.parametrize("anyio_backend", ["asyncio"])
+    async def test_extract_with_llm_skipped_without_provider(self, skill_extractor):
+        """No AI provider: the LLM is not called and no AI skills are returned (D-013)."""
+        with patch.object(skill_extractor.llm_service, 'has_provider', return_value=False),              patch.object(skill_extractor.llm_service, 'generate_text_async', new_callable=AsyncMock) as mock_llm:
+            skills, tags = await skill_extractor.extract_with_llm("Engineer", "Python and Django")
+            assert (skills, tags) == ([], [])
+            mock_llm.assert_not_called()
     
     @pytest.mark.anyio
     @pytest.mark.parametrize("anyio_backend", ["asyncio"])

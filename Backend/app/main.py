@@ -135,7 +135,7 @@ async def lifespan(app: FastAPI):
     if llm_status["is_valid"]:
         logger.info(f"LLM Provider: {llm_status['active_provider']} configured successfully")
     else:
-        logger.warning("No LLM provider configured - using heuristic fallback mode")
+        logger.warning("No AI provider configured - AI features are unavailable (D-013)")
         for warning in llm_status.get("warnings", []):
             logger.warning(warning)
 
