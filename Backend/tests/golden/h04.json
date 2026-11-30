@@ -1,0 +1,75 @@
+{
+ "file": "h04.pdf",
+ "layout": "tableedu",
+ "split": "holdout",
+ "expected": {
+  "basics": {
+   "name": "Meera Joshi",
+   "email": "meera.joshi@example.com",
+   "phone": "+91 94220 98765",
+   "location": "Pune, Maharashtra",
+   "links": [
+    "linkedin.com/in/meerajoshi"
+   ],
+   "headline": "",
+   "summary": "Commerce graduate looking for an analyst role in banking."
+  },
+  "skills": [
+   "Excel",
+   "Tally",
+   "Financial Analysis",
+   "SQL",
+   "PowerPoint"
+  ],
+  "work": [
+   {
+    "position": "Finance Intern",
+    "company": "Sahyadri Capital",
+    "location": "Pune",
+    "start": "2022-12",
+    "end": "2023-02",
+    "bullets": [
+     "Prepared valuation sheets for 15 listed companies."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "B.Com",
+    "field": "Finance",
+    "institution": "Savitribai Phule Pune University",
+    "start": "2020",
+    "end": "2023",
+    "score": "78%"
+   },
+   {
+    "degree": "HSC",
+    "field": "Commerce",
+    "institution": "Fergusson Junior College",
+    "start": "2018",
+    "end": "2020",
+    "score": "84%"
+   }
+  ],
+  "projects": [
+   {
+    "name": "Mutual Fund Study",
+    "technologies": "Excel",
+    "bullets": [
+     "Compared five-year returns of 20 funds."
+    ]
+   }
+  ],
+  "certificates": [
+   "NISM Series VIII Equity Derivatives"
+  ],
+  "awards": [
+   "Best Paper, Commerce Symposium 2022"
+  ],
+  "languages": [
+   "English",
+   "Marathi",
+   "Hindi"
+  ]
+ }
+}

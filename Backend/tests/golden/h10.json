@@ -1,0 +1,79 @@
+{
+ "file": "h10.pdf",
+ "layout": "titlefirst",
+ "split": "holdout",
+ "expected": {
+  "basics": {
+   "name": "Arjun Deshpande",
+   "email": "arjun.deshpande@example.com",
+   "phone": "+91 88888 12345",
+   "location": "Bengaluru, Karnataka",
+   "links": [
+    "github.com/arjund",
+    "linkedin.com/in/arjundeshpande"
+   ],
+   "headline": "Engineering Manager",
+   "summary": "Engineering manager with fifteen years in SaaS."
+  },
+  "skills": [
+   "Leadership",
+   "System Design",
+   "Java",
+   "Python",
+   "AWS",
+   "Microservices",
+   "Hiring"
+  ],
+  "work": [
+   {
+    "position": "Engineering Manager",
+    "company": "Kaveri Cloud",
+    "location": "Bengaluru",
+    "start": "2018-04",
+    "end": "",
+    "bullets": [
+     "Manage three teams and 24 engineers.",
+     "Raised deployment frequency from monthly to daily."
+    ]
+   },
+   {
+    "position": "Tech Lead",
+    "company": "Deccan Infotech",
+    "location": "Hyderabad",
+    "start": "2013-02",
+    "end": "2018-03",
+    "bullets": [
+     "Led the billing platform serving 2 million invoices a year."
+    ]
+   },
+   {
+    "position": "Software Engineer",
+    "company": "Konkan Systems",
+    "location": "Pune",
+    "start": "2009-07",
+    "end": "2013-01",
+    "bullets": [
+     "Developed reporting modules in Java."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "M.Tech",
+    "field": "Software Engineering",
+    "institution": "BITS Pilani",
+    "start": "2007",
+    "end": "2009",
+    "score": "8.9 CGPA"
+   }
+  ],
+  "projects": [],
+  "certificates": [],
+  "awards": [],
+  "languages": [
+   "English",
+   "Kannada",
+   "Marathi"
+  ]
+ }
+}

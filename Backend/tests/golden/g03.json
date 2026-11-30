@@ -1,0 +1,71 @@
+{
+ "file": "g03.pdf",
+ "layout": "sidebar",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Priya Nair",
+   "email": "priya.nair@example.com",
+   "phone": "+91 99450 11223",
+   "location": "Bengaluru, India",
+   "links": [
+    "linkedin.com/in/priyanair",
+    "priyanair.example.com"
+   ],
+   "headline": "UX Designer",
+   "summary": "Designer who ships accessible interfaces for fintech and health products."
+  },
+  "skills": [
+   "Figma",
+   "Adobe XD",
+   "User Research",
+   "Wireframing",
+   "Prototyping",
+   "HTML",
+   "CSS"
+  ],
+  "work": [
+   {
+    "position": "UX Designer",
+    "company": "Lumen Health",
+    "location": "Bengaluru",
+    "start": "2021-01",
+    "end": "",
+    "bullets": [
+     "Redesigned the booking flow and raised completion from 54% to 71%.",
+     "Ran 35 usability tests across three cities."
+    ]
+   },
+   {
+    "position": "UI Designer",
+    "company": "Kite Studio",
+    "location": "Chennai",
+    "start": "2018-06",
+    "end": "2020-12",
+    "bullets": [
+     "Delivered design systems for six client products.",
+     "Worked with engineers to document 80 components."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "B.Des",
+    "field": "Communication Design",
+    "institution": "National Institute of Design",
+    "start": "2014",
+    "end": "2018",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "Google UX Design Certificate"
+  ],
+  "awards": [],
+  "languages": [
+   "English",
+   "Malayalam"
+  ]
+ }
+}

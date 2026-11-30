@@ -1,0 +1,66 @@
+{
+ "file": "w03.docx",
+ "layout": "wild",
+ "split": "wild",
+ "expected": {
+  "basics": {
+   "name": "Elena Petrova",
+   "email": "elena.petrova@example.com",
+   "phone": "+359 88 812 3456",
+   "location": "Sofia, Bulgaria",
+   "links": [
+    "linkedin.com/in/elenapetrova"
+   ],
+   "headline": "",
+   "summary": "Financial analyst who builds models that executives actually use."
+  },
+  "skills": [
+   "Excel",
+   "VBA",
+   "Power BI",
+   "SQL",
+   "Financial Modelling"
+  ],
+  "work": [
+   {
+    "position": "Financial Analyst",
+    "company": "Balkan Telecom",
+    "location": "Sofia",
+    "start": "2019-06",
+    "end": "",
+    "bullets": [
+     "Built a five-year forecast model used in two acquisitions.",
+     "Cut the budget cycle from 10 weeks to 6."
+    ]
+   },
+   {
+    "position": "Junior Analyst",
+    "company": "Danube Bank",
+    "location": "Sofia",
+    "start": "2016-09",
+    "end": "2019-05",
+    "bullets": [
+     "Prepared daily liquidity reports for treasury."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "BSc",
+    "field": "Finance",
+    "institution": "University of National and World Economy",
+    "start": "2012",
+    "end": "2016",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [],
+  "awards": [],
+  "languages": [
+   "Bulgarian",
+   "English",
+   "German"
+  ]
+ }
+}

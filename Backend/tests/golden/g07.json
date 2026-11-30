@@ -1,0 +1,86 @@
+{
+ "file": "g07.pdf",
+ "layout": "classic",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Wei Zhang",
+   "email": "wei.zhang@example.com",
+   "phone": "+65 9123 4567",
+   "location": "Singapore",
+   "links": [
+    "github.com/weizhang",
+    "linkedin.com/in/weizhang"
+   ],
+   "headline": "Machine Learning Engineer",
+   "summary": "Machine learning engineer working on recommendation and ranking systems."
+  },
+  "skills": [
+   "Python",
+   "Scala",
+   "PyTorch",
+   "TensorFlow",
+   "Scikit-learn",
+   "XGBoost",
+   "Spark",
+   "Airflow",
+   "BigQuery"
+  ],
+  "work": [
+   {
+    "position": "Machine Learning Engineer",
+    "company": "Merlion Commerce",
+    "location": "Singapore",
+    "start": "2021-09",
+    "end": "",
+    "bullets": [
+     "Shipped a two-tower retrieval model that lifted add-to-cart rate by 9%.",
+     "Cut training cost 40% with mixed precision."
+    ]
+   },
+   {
+    "position": "Data Scientist",
+    "company": "Straits Bank",
+    "location": "Singapore",
+    "start": "2018-07",
+    "end": "2021-08",
+    "bullets": [
+     "Built a fraud model catching 1,200 cases per month."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "M.Sc.",
+    "field": "Artificial Intelligence",
+    "institution": "Nanyang Technological University",
+    "start": "2017",
+    "end": "2018",
+    "score": ""
+   },
+   {
+    "degree": "B.Eng.",
+    "field": "Information Engineering",
+    "institution": "Nanyang Technological University",
+    "start": "2013",
+    "end": "2017",
+    "score": "4.5/5.0"
+   }
+  ],
+  "projects": [
+   {
+    "name": "Paper Finder",
+    "technologies": "Python, FAISS",
+    "bullets": [
+     "Semantic search over 200,000 arXiv abstracts."
+    ]
+   }
+  ],
+  "certificates": [],
+  "awards": [],
+  "languages": [
+   "English",
+   "Mandarin"
+  ]
+ }
+}

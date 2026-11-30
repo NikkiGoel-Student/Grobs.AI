@@ -1,0 +1,70 @@
+{
+ "file": "g05.docx",
+ "layout": "docx",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Michael Okafor",
+   "email": "michael.okafor@example.com",
+   "phone": "+44 7911 123456",
+   "location": "London, UK",
+   "links": [
+    "linkedin.com/in/michaelokafor"
+   ],
+   "headline": "Project Manager",
+   "summary": "PRINCE2 project manager delivering infrastructure programmes for public sector clients."
+  },
+  "skills": [
+   "Project Management",
+   "Stakeholder Management",
+   "Risk Management",
+   "Jira",
+   "MS Project",
+   "Agile"
+  ],
+  "work": [
+   {
+    "position": "Project Manager",
+    "company": "Thames Civic Partners",
+    "location": "London",
+    "start": "2018-02",
+    "end": "",
+    "bullets": [
+     "Delivered a GBP 4.2m office consolidation two months early.",
+     "Managed 11 suppliers and a team of 24."
+    ]
+   },
+   {
+    "position": "Project Coordinator",
+    "company": "Northgate Council",
+    "location": "Leeds",
+    "start": "2014-09",
+    "end": "2018-01",
+    "bullets": [
+     "Kept the risk register for nine concurrent projects.",
+     "Prepared board reports every month."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "BA",
+    "field": "Business Management",
+    "institution": "University of Leeds",
+    "start": "2011",
+    "end": "2014",
+    "score": "2:1"
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "PRINCE2 Practitioner",
+   "Certified ScrumMaster"
+  ],
+  "awards": [],
+  "languages": [
+   "English",
+   "French"
+  ]
+ }
+}

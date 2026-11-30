@@ -1,0 +1,69 @@
+{
+ "file": "h03.pdf",
+ "layout": "sidebar",
+ "split": "holdout",
+ "expected": {
+  "basics": {
+   "name": "Tomas Novak",
+   "email": "tomas.novak@example.com",
+   "phone": "+420 601 123 456",
+   "location": "Prague, Czechia",
+   "links": [
+    "github.com/tnovak"
+   ],
+   "headline": "QA Engineer",
+   "summary": "Test engineer automating web and API checks."
+  },
+  "skills": [
+   "Selenium",
+   "Playwright",
+   "Python",
+   "Java",
+   "Postman",
+   "Jenkins",
+   "SQL"
+  ],
+  "work": [
+   {
+    "position": "QA Engineer",
+    "company": "Vltava Software",
+    "location": "Prague",
+    "start": "2019-03",
+    "end": "",
+    "bullets": [
+     "Automated 420 regression tests and cut release time to one day.",
+     "Found 60 critical defects before launch."
+    ]
+   },
+   {
+    "position": "Manual Tester",
+    "company": "Moravia Games",
+    "location": "Brno",
+    "start": "2016-10",
+    "end": "2019-02",
+    "bullets": [
+     "Tested 14 mobile releases."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Bachelor's",
+    "field": "Applied Informatics",
+    "institution": "Masaryk University",
+    "start": "2013",
+    "end": "2016",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "ISTQB Foundation Level"
+  ],
+  "awards": [],
+  "languages": [
+   "Czech",
+   "English"
+  ]
+ }
+}

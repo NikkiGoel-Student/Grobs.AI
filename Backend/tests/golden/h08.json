@@ -1,0 +1,75 @@
+{
+ "file": "h08.docx",
+ "layout": "docx",
+ "split": "holdout",
+ "expected": {
+  "basics": {
+   "name": "Samuel Adeyemi",
+   "email": "samuel.adeyemi@example.com",
+   "phone": "+234 803 123 4567",
+   "location": "Lagos, Nigeria",
+   "links": [
+    "github.com/samadeyemi"
+   ],
+   "headline": "Mobile Developer",
+   "summary": "Mobile developer shipping Flutter and native Android apps."
+  },
+  "skills": [
+   "Flutter",
+   "Dart",
+   "Kotlin",
+   "Android",
+   "Firebase",
+   "REST APIs",
+   "Git"
+  ],
+  "work": [
+   {
+    "position": "Mobile Developer",
+    "company": "Lagoon Fintech",
+    "location": "Lagos",
+    "start": "2021-03",
+    "end": "",
+    "bullets": [
+     "Released a wallet app with 250,000 downloads.",
+     "Cut crash rate from 3.1% to 0.4%."
+    ]
+   },
+   {
+    "position": "Android Developer",
+    "company": "Savanna Apps",
+    "location": "Abuja",
+    "start": "2018-01",
+    "end": "2021-02",
+    "bullets": [
+     "Built offline sync for a farm inventory app."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "B.Sc.",
+    "field": "Computer Science",
+    "institution": "University of Lagos",
+    "start": "2013",
+    "end": "2017",
+    "score": ""
+   }
+  ],
+  "projects": [
+   {
+    "name": "Bus Tracker",
+    "technologies": "Flutter, Firebase",
+    "bullets": [
+     "Showed live positions of 40 campus buses."
+    ]
+   }
+  ],
+  "certificates": [],
+  "awards": [],
+  "languages": [
+   "English",
+   "Yoruba"
+  ]
+ }
+}

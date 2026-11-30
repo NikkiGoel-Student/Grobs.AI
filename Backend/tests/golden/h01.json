@@ -1,0 +1,80 @@
+{
+ "file": "h01.pdf",
+ "layout": "classic",
+ "split": "holdout",
+ "expected": {
+  "basics": {
+   "name": "Karan Malhotra",
+   "email": "karan.malhotra@example.com",
+   "phone": "+91 98110 65432",
+   "location": "New Delhi, India",
+   "links": [
+    "linkedin.com/in/karanmalhotra",
+    "github.com/karanm"
+   ],
+   "headline": "Full Stack Developer",
+   "summary": "Full stack developer building logistics and marketplace products."
+  },
+  "skills": [
+   "React",
+   "Redux",
+   "TypeScript",
+   "Node.js",
+   "Express",
+   "Django",
+   "AWS",
+   "Docker"
+  ],
+  "work": [
+   {
+    "position": "Full Stack Developer",
+    "company": "Yatra Logistics",
+    "location": "Gurugram",
+    "start": "2021-08",
+    "end": "",
+    "bullets": [
+     "Built a driver app used by 3,500 drivers.",
+     "Reduced page weight by 48%."
+    ]
+   },
+   {
+    "position": "Software Developer",
+    "company": "Indus Bazaar",
+    "location": "Noida",
+    "start": "2019-06",
+    "end": "2021-07",
+    "bullets": [
+     "Implemented checkout handling 8,000 orders daily."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "B.Tech",
+    "field": "Information Technology",
+    "institution": "Guru Gobind Singh Indraprastha University",
+    "start": "2015",
+    "end": "2019",
+    "score": "8.0 CGPA"
+   }
+  ],
+  "projects": [
+   {
+    "name": "Recipe Hub",
+    "technologies": "React, Node.js, MongoDB",
+    "bullets": [
+     "Shared recipes for 1,500 registered cooks."
+    ]
+   }
+  ],
+  "certificates": [],
+  "awards": [
+   "Smart India Hackathon Finalist 2018"
+  ],
+  "languages": [
+   "English",
+   "Hindi",
+   "Punjabi"
+  ]
+ }
+}

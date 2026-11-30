@@ -1,0 +1,60 @@
+{
+ "file": "w06.docx",
+ "layout": "wild",
+ "split": "wild",
+ "expected": {
+  "basics": {
+   "name": "Dr. Amina Yusuf",
+   "email": "amina.yusuf@example.com",
+   "phone": "0712 345 678",
+   "location": "Nairobi, Kenya",
+   "links": [],
+   "headline": "Clinical Pharmacist",
+   "summary": "Pharmacist with eight years in hospital settings and a focus on antimicrobial stewardship."
+  },
+  "skills": [
+   "Antimicrobial stewardship",
+   "Patient counselling",
+   "Inventory management"
+  ],
+  "work": [
+   {
+    "position": "Clinical Pharmacist",
+    "company": "Nairobi Heights Hospital",
+    "location": "",
+    "start": "2019-01",
+    "end": "",
+    "bullets": [
+     "Reviewed 60 prescriptions a day and cut dosing errors by 35%.",
+     "Started an antibiotic stewardship round covering four wards."
+    ]
+   },
+   {
+    "position": "Pharmacist",
+    "company": "Rift Pharmacy",
+    "location": "",
+    "start": "2015-08",
+    "end": "2018-12",
+    "bullets": [
+     "Dispensed medication and advised 100 patients a day."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Bachelor of Pharmacy",
+    "field": "",
+    "institution": "University of Nairobi",
+    "start": "",
+    "end": "2015",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "Pharmacy and Poisons Board Registration"
+  ],
+  "awards": [],
+  "languages": []
+ }
+}

@@ -1,0 +1,81 @@
+{
+ "file": "g01.pdf",
+ "layout": "classic",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Aarav Mehta",
+   "email": "aarav.mehta@example.com",
+   "phone": "+91 98201 45678",
+   "location": "Mumbai, India",
+   "links": [
+    "linkedin.com/in/aaravmehta",
+    "github.com/aaravm"
+   ],
+   "headline": "Data Analyst",
+   "summary": "Data analyst with four years of experience turning sales and operations data into decisions for retail teams."
+  },
+  "skills": [
+   "Python",
+   "SQL",
+   "R",
+   "Power BI",
+   "Tableau",
+   "Excel",
+   "Pandas",
+   "NumPy"
+  ],
+  "work": [
+   {
+    "position": "Data Analyst",
+    "company": "Nimbus Retail Pvt Ltd",
+    "location": "Mumbai",
+    "start": "2022-03",
+    "end": "",
+    "bullets": [
+     "Built a Power BI dashboard used by 40 store managers to track daily sales.",
+     "Cut monthly reporting time from three days to four hours by automating SQL extracts."
+    ]
+   },
+   {
+    "position": "Junior Analyst",
+    "company": "Orbit Analytics",
+    "location": "Pune",
+    "start": "2020-07",
+    "end": "2022-02",
+    "bullets": [
+     "Cleaned and merged 12 source systems into one reporting table.",
+     "Wrote Python scripts that flagged 300 duplicate vendor records."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "B.Tech",
+    "field": "Computer Engineering",
+    "institution": "University of Pune",
+    "start": "2016",
+    "end": "2020",
+    "score": "8.4 CGPA"
+   }
+  ],
+  "projects": [
+   {
+    "name": "Churn Explorer",
+    "technologies": "Python, Pandas, Streamlit",
+    "bullets": [
+     "Predicted churn for 10,000 customers with a logistic regression model."
+    ]
+   }
+  ],
+  "certificates": [
+   "Microsoft Certified: Power BI Data Analyst Associate"
+  ],
+  "awards": [],
+  "languages": [
+   "English",
+   "Hindi",
+   "Marathi"
+  ]
+ }
+}

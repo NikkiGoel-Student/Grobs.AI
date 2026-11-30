@@ -1,0 +1,69 @@
+{
+ "file": "g16.pdf",
+ "layout": "sidebar2",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Noah Andersen",
+   "email": "noah.andersen@example.com",
+   "phone": "+45 20 12 34 56",
+   "location": "Copenhagen, Denmark",
+   "links": [
+    "github.com/noahandersen"
+   ],
+   "headline": "Data Engineer",
+   "summary": "Data engineer building reliable batch and streaming pipelines."
+  },
+  "skills": [
+   "Python",
+   "SQL",
+   "Airflow",
+   "dbt",
+   "Snowflake",
+   "Kafka",
+   "Spark"
+  ],
+  "work": [
+   {
+    "position": "Data Engineer",
+    "company": "Nordlys Energy",
+    "location": "Copenhagen",
+    "start": "2020-08",
+    "end": "",
+    "bullets": [
+     "Built 70 dbt models serving finance and trading.",
+     "Reduced pipeline failures by 85%."
+    ]
+   },
+   {
+    "position": "BI Developer",
+    "company": "Havn Shipping",
+    "location": "Aarhus",
+    "start": "2017-02",
+    "end": "2020-07",
+    "bullets": [
+     "Replaced 40 spreadsheets with one warehouse."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "M.Sc.",
+    "field": "Data Science",
+    "institution": "University of Copenhagen",
+    "start": "2014",
+    "end": "2016",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "SnowPro Core Certification"
+  ],
+  "awards": [],
+  "languages": [
+   "Danish",
+   "English"
+  ]
+ }
+}

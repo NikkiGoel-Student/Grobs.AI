@@ -1,0 +1,94 @@
+{
+ "file": "g04.pdf",
+ "layout": "tableedu",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Rohan Kulkarni",
+   "email": "rohan.kulkarni@example.com",
+   "phone": "9876501234",
+   "location": "Nagpur, Maharashtra",
+   "links": [
+    "github.com/rohank"
+   ],
+   "headline": "",
+   "summary": "Final-year computer science student looking for a backend internship."
+  },
+  "skills": [
+   "C++",
+   "Java",
+   "Python",
+   "HTML",
+   "CSS",
+   "JavaScript",
+   "Node.js",
+   "MySQL",
+   "MongoDB"
+  ],
+  "work": [
+   {
+    "position": "Backend Intern",
+    "company": "Techspire Solutions",
+    "location": "Nagpur",
+    "start": "2023-05",
+    "end": "2023-07",
+    "bullets": [
+     "Built REST endpoints for an attendance system used by 600 students."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "B.E.",
+    "field": "Computer Science",
+    "institution": "RTM Nagpur University",
+    "start": "2020",
+    "end": "2024",
+    "score": "8.1 CGPA"
+   },
+   {
+    "degree": "Class XII",
+    "field": "Science",
+    "institution": "Hislop Junior College",
+    "start": "2018",
+    "end": "2020",
+    "score": "86%"
+   },
+   {
+    "degree": "Class X",
+    "field": "",
+    "institution": "St. Francis High School",
+    "start": "",
+    "end": "2018",
+    "score": "91%"
+   }
+  ],
+  "projects": [
+   {
+    "name": "Smart Attendance System",
+    "technologies": "Python, OpenCV, MySQL",
+    "bullets": [
+     "Recognised faces with 93% accuracy on a class of 60.",
+     "Exported daily reports to Excel."
+    ]
+   },
+   {
+    "name": "Expense Splitter",
+    "technologies": "Node.js, MongoDB",
+    "bullets": [
+     "Split bills between friends and sent reminder emails."
+    ]
+   }
+  ],
+  "certificates": [
+   "NPTEL Database Management Systems"
+  ],
+  "awards": [
+   "Second place, State Coding Olympiad 2022"
+  ],
+  "languages": [
+   "English",
+   "Hindi"
+  ]
+ }
+}

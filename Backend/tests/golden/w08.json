@@ -1,0 +1,59 @@
+{
+ "file": "w08.pdf",
+ "layout": "wild",
+ "split": "wild",
+ "expected": {
+  "basics": {
+   "name": "Peter Lindqvist",
+   "email": "peter.lindqvist@example.com",
+   "phone": "+46 70 123 45 67",
+   "location": "Malmö, Sweden",
+   "links": [],
+   "headline": "",
+   "summary": "Craft brewer turned operations generalist."
+  },
+  "skills": [
+   "Fermentation control",
+   "Quality assurance",
+   "Budgeting",
+   "Supplier negotiation"
+  ],
+  "work": [
+   {
+    "position": "Head Brewer",
+    "company": "Öresund Brewery",
+    "location": "Malmö",
+    "start": "2016",
+    "end": "2023",
+    "bullets": [
+     "Scaled output from 200 to 1,900 hectolitres per year.",
+     "Won two export contracts."
+    ]
+   },
+   {
+    "position": "Cellar Hand",
+    "company": "Skåne Ales",
+    "location": "Lund",
+    "start": "2013",
+    "end": "2016",
+    "bullets": [
+     "Ran the bottling line."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Diploma",
+    "field": "Brewing Technology",
+    "institution": "Lund Technical College",
+    "start": "",
+    "end": "2012",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [],
+  "awards": [],
+  "languages": []
+ }
+}
