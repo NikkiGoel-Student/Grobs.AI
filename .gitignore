@@ -121,3 +121,10 @@ Backend/test_reports/
 
 # Crash dumps
 *.stackdump
+
+# end-to-end test output
+Frontend/dist-e2e/
+Frontend/test-results/
+Frontend/test-results-mail/
+Frontend/playwright-report/
+Backend/uploads_e2e/
