@@ -1,0 +1,41 @@
+# Public job boards read every 6 hours (app/modules/jobs/sources.py). slug: display name.
+# A board that fails is listed in the admin page with its error; remove or fix it here.
+greenhouse:
+  stripe: Stripe
+  airbnb: Airbnb
+  gitlab: GitLab
+  figma: Figma
+  databricks: Databricks
+  cloudflare: Cloudflare
+  discord: Discord
+  reddit: Reddit
+  duolingo: Duolingo
+  asana: Asana
+  dropbox: Dropbox
+  instacart: Instacart
+  twilio: Twilio
+  elastic: Elastic
+  mongodb: MongoDB
+  groww: Groww
+  anthropic: Anthropic
+  lyft: Lyft
+lever:
+  palantir: Palantir
+  spotify: Spotify
+  cred: CRED
+  meesho: Meesho
+  paytm: Paytm
+ashby:
+  openai: OpenAI
+  notion: Notion
+  linear: Linear
+  ramp: Ramp
+  supabase: Supabase
+  posthog: PostHog
+  zapier: Zapier
+workable:
+  huggingface: Hugging Face
+smartrecruiters:
+  Visa: Visa
+feeds: [arbeitnow, remotive]      # The Muse refuses automated clients (HTTP 403, checked 2026-11-30)
+adzuna_countries: [in, gb, us]      # used only when ADZUNA_APP_ID and ADZUNA_API_KEY are set
