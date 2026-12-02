@@ -1,128 +1,101 @@
 """
-Pytest configuration and shared fixtures for GrobsAI tests.
+Shared fixtures. Tests run on PostgreSQL (TEST_DATABASE_URL, default: the dev container, database
+grobsai_test, which is created and emptied here). There is no SQLite fallback: the product does not
+support it (D-004). Celery tasks run eagerly; email, Stripe and the AI provider are never contacted.
 """
 import os
 import tempfile
+import uuid
 
-# Keep test artifacts (uploaded files, vector cache, logs) out of the project tree.
-# Must run before any `app` import, since settings are read at import time.
-# Created once per test process: this module can be imported twice (by pytest as
-# `conftest` and by tests as `tests.conftest`) and both must share the same paths.
-if "GROBSAI_TEST_TMP" not in os.environ:
-    os.environ["GROBSAI_TEST_TMP"] = tempfile.mkdtemp(prefix="grobsai-tests-")
-_TEST_TMP = os.environ["GROBSAI_TEST_TMP"]
-_TEST_DB_URL = "sqlite:///" + os.path.join(_TEST_TMP, "test.db").replace("\\", "/")
-os.environ.setdefault("ENVIRONMENT", "testing")
-# Background tasks open their own sessions via SessionLocal: point the app at the test DB too
-os.environ["SQLALCHEMY_DATABASE_URL"] = _TEST_DB_URL
-os.environ["UPLOAD_DIR"] = os.path.join(_TEST_TMP, "uploads")
-os.environ["CHROMA_PERSIST_DIR"] = os.path.join(_TEST_TMP, "chroma_db")
-os.environ["LOG_FILE"] = ""
+URL = os.environ.get("TEST_DATABASE_URL", "postgresql://grobsai:grobsai_dev@127.0.0.1:5432/grobsai_test")
+assert URL.rsplit("/", 1)[1].split("?")[0].endswith("_test"), "TEST_DATABASE_URL must name a database ending in _test: it is emptied"
+TMP = os.environ.setdefault("GROBSAI_TEST_TMP", tempfile.mkdtemp(prefix="grobsai-tests-"))
+os.environ.update(ENVIRONMENT="testing", SQLALCHEMY_DATABASE_URL=URL, UPLOAD_DIR=os.path.join(TMP, "uploads"), LOG_FILE="", REDIS_URL="", SMTP_HOST="",
+                  ANTHROPIC_API_KEY="", STRIPE_SECRET_KEY="", STRIPE_WEBHOOK_SECRET="", STRIPE_PRO_PRICE_ID="", SENTRY_DSN="", PDF_RENDER_URL="", ENCRYPTION_KEY="",
+                  SECRET_KEY="test-secret-key-test-secret-key-test", REFRESH_SECRET_KEY="test-refresh-key-test-refresh-key-te")
 
 import pytest
-import httpx
-
-# Workaround for Starlette 0.27.0 + httpx 0.28.1 incompatibility
-# httpx 0.28.1 removed the 'app' argument from Client.__init__, but Starlette 0.27.0 still passes it.
-_original_httpx_client_init = httpx.Client.__init__
-
-def _patched_httpx_client_init(self, *args, **kwargs):
-    if "app" in kwargs:
-        app = kwargs.pop("app")
-        if "transport" not in kwargs:
-            from httpx import ASGITransport
-            kwargs["transport"] = ASGITransport(app=app)
-    _original_httpx_client_init(self, *args, **kwargs)
-
-httpx.Client.__init__ = _patched_httpx_client_init
-
 from fastapi.testclient import TestClient
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
-
-from app.main import app
-from app.database.session import Base, get_db
-from app.core.config import settings
-
-# Force testing environment
-settings.ENVIRONMENT = "testing"
-settings.SKIP_LLM_PARSING = False
-
-# SQLite file in the per-run temp folder (shared with the app's own engine)
-TEST_DATABASE_URL = _TEST_DB_URL
-
-engine = create_engine(TEST_DATABASE_URL, connect_args={"check_same_thread": False})
-TestingSessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+from sqlalchemy import create_engine, text
 
 
-def override_get_db():
-    db = TestingSessionLocal()
-    try:
-        yield db
-    finally:
-        db.close()
+def _create_database():
+    admin = create_engine(URL.rsplit("/", 1)[0] + "/postgres", isolation_level="AUTOCOMMIT")
+    with admin.connect() as c:
+        if not c.execute(text("SELECT 1 FROM pg_database WHERE datname = :n"), {"n": URL.rsplit("/", 1)[1]}).first():
+            c.execute(text(f'CREATE DATABASE "{URL.rsplit("/", 1)[1]}"'))
+    admin.dispose()
+
+
+_create_database()
+from app.database.session import Base, SessionLocal, engine  # noqa: E402
+from app.main import app  # noqa: E402
+
+TestingSessionLocal = SessionLocal
 
 
 @pytest.fixture(scope="session", autouse=True)
-def setup_database():
-    """Create all tables before tests, drop after."""
-    Base.metadata.create_all(bind=engine)
+def schema():
+    with engine.begin() as c:
+        c.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
+        c.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public; CREATE EXTENSION IF NOT EXISTS vector"))
+    Base.metadata.create_all(engine)
     yield
-    Base.metadata.drop_all(bind=engine)
 
 
 @pytest.fixture
-def db_session():
-    """Provide a test database session with automatic rollback."""
-    connection = engine.connect()
-    transaction = connection.begin()
-    session = TestingSessionLocal(bind=connection)
-
-    yield session
-
-    session.close()
-    transaction.rollback()
-    connection.close()
-
-@pytest.fixture
-def mock_user(db_session):
-    """Provide a test user."""
-    from app.models import User
-    from app.core.security import get_password_hash
-    
-    user = db_session.query(User).filter_by(email="test@example.com").first()
-    if not user:
-        user = User(
-            email="test@example.com",
-            hashed_password=get_password_hash("password123"),
-            full_name="Test User",
-            is_active=True
-        )
-        db_session.add(user)
-        db_session.commit()
-        db_session.refresh(user)
-    return user
+def db():
+    with SessionLocal() as session:
+        yield session
 
 
 @pytest.fixture
 def client():
-    """Provide a test HTTP client with DB override."""
-    app.dependency_overrides[get_db] = override_get_db
     with TestClient(app) as c:
         yield c
-    app.dependency_overrides.clear()
+
+
+class Account:
+    def __init__(self, client, email=None, password="Passw0rd!test"):
+        self.client, self.email, self.password = client, email or f"u{uuid.uuid4().hex[:12]}@example.com", password
+        r = client.post("/api/auth/register", json={"email": self.email, "password": password, "full_name": "Test Person"})
+        assert r.status_code == 201, r.text
+        self.tokens = r.json()
+        self.headers = {"Authorization": f"Bearer {self.tokens['access_token']}"}
+        self.id = client.get("/api/auth/me", headers=self.headers).json()["id"]
+
+    def __getattr__(self, method):
+        if method not in ("get", "post", "put", "delete"):
+            raise AttributeError(method)
+        return lambda url, **kw: getattr(self.client, method)(url, headers=self.headers, **kw)
+
+    def upload(self, name="g01.pdf"):
+        path = os.path.join(os.path.dirname(__file__), "golden", name)
+        with open(path, "rb") as fh:
+            r = self.post("/api/resumes/upload", files={"file": (name, fh, "application/pdf")})
+        assert r.status_code == 202, r.text
+        return r.json()
 
 
 @pytest.fixture
-def auth_headers(client):
-    """Register a test user and return auth headers."""
-    client.post("/api/auth/register", json={
-        "email": "testuser@example.com",
-        "password": "TestPassword123!"
-    })
-    res = client.post("/api/auth/token", data={
-        "username": "testuser@example.com",
-        "password": "TestPassword123!"
-    })
-    token = res.json().get("access_token", "")
-    return {"Authorization": f"Bearer {token}"}
+def user(client):
+    return Account(client)
+
+
+@pytest.fixture
+def other(client):
+    return Account(client)
+
+
+@pytest.fixture
+def admin(client, db):
+    from app.models import User
+    a = Account(client)
+    db.get(User, a.id).is_admin = True
+    db.commit()
+    return a
+
+
+@pytest.fixture
+def auth_headers(user):
+    return user.headers

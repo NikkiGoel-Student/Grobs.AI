@@ -145,8 +145,17 @@ class TestUploadValidation:
 # ==================== Authorization ====================
 
 class TestAuthorization:
-    def test_evaluation_requires_authentication(self, client):
-        assert client.post("/api/evaluation/run").status_code == 401
+    def test_every_route_needs_a_login_unless_listed(self, client):
+        from app.main import app
+        public = {"/health", "/health/ready", "/", "/api/subscriptions/plans", "/api/auth/register", "/api/auth/token", "/api/auth/refresh", "/api/auth/logout",
+                  "/api/auth/password-reset", "/api/auth/password-reset/confirm", "/api/auth/verify-email"}
+        for path, methods in app.openapi()["paths"].items():
+            for method in methods:
+                if path not in public:
+                    url = path.replace("{action}", "activate")
+                    for name in ("resume_id", "version_id", "job_id", "application_id", "session_id", "question_id", "answer_id", "user_id", "notification_id", "event_id"):
+                        url = url.replace("{%s}" % name, "1")
+                    assert getattr(client, method)(url).status_code == 401, (method, path)
 
     def test_recommendations_for_other_users_resume_are_hidden(self, client):
         from app.models import Resume, User
@@ -164,7 +173,7 @@ class TestAuthorization:
         finally:
             db.close()
 
-        res = client.get(f"/api/jobs/recommendations/match?resume_id={resume_id}", headers=other_headers)
+        res = client.get(f"/api/jobs/recommendations?resume_id={resume_id}", headers=other_headers)
         assert res.status_code == 404
 
     def test_application_with_other_users_resume_rejected(self, client):

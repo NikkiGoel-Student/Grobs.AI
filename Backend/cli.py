@@ -12,7 +12,7 @@ from typing import List, Optional
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from sqlalchemy.orm import Session
-from app.database.session import SessionLocal, engine, Base
+from app.database.session import SessionLocal
 from app.core.security import get_password_hash, verify_password
 from app.models.user import User
 
@@ -27,9 +27,6 @@ def create_user(email: str, password: str, full_name: str, is_admin: bool = Fals
     """Create a new user in the database."""
     db = SessionLocal()
     try:
-        # Create tables if they don't exist
-        Base.metadata.create_all(bind=engine)
-        
         existing = db.query(User).filter(User.email == email).first()
         if existing:
             print(f"Error: User with email {email} already exists.")

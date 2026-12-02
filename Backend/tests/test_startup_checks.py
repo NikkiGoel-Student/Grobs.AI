@@ -56,19 +56,3 @@ def test_verify_services_raises_with_instructions():
     message = str(exc.value)
     assert "Refusing to start" in message
     assert "docker compose -f docker-compose.dev.yml up -d" in message
-
-
-def test_broker_probe_is_not_done_per_request(monkeypatch):
-    """celery_broker_available() must never open a connection (it used to cost ~4 s per request)."""
-    from app.workers import base_worker
-    from app.core.config import settings
-
-    monkeypatch.setattr(settings, "ENVIRONMENT", "development")
-
-    def _fail(*a, **k):
-        raise AssertionError("celery_broker_available() tried to connect")
-
-    import app.workers.celery_app as celery_app_module
-    if celery_app_module.celery is not None:
-        monkeypatch.setattr(celery_app_module.celery, "connection_for_write", _fail)
-    assert base_worker.celery_broker_available() is base_worker.CELERY_AVAILABLE

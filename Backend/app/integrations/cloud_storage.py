@@ -2,7 +2,7 @@
 Cloud Storage Service
 
 Unified interface for cloud storage operations.
-Supports AWS S3, Google Cloud Storage, and local storage.
+Supports AWS S3 and local storage.
 """
 import os
 import logging
@@ -21,7 +21,6 @@ logger = get_logger(__name__)
 class StorageProvider(Enum):
     LOCAL = "local"
     AWS_S3 = "s3"
-    GOOGLE_GCS = "gcs"
 
 
 @dataclass
@@ -190,72 +189,6 @@ class S3StorageService(StorageInterface):
             return []
 
 
-class GCSStorageService(StorageInterface):
-    def __init__(self):
-        try:
-            from google.cloud import storage
-            self.client = storage.Client()
-            self.bucket = self.client.bucket(settings.GCS_BUCKET)
-            logger.info(f"GCS storage initialized with bucket: {self.bucket}")
-        except Exception as e:
-            logger.warning(f"GCS not available: {e}")
-            self.client = None
-
-    def upload_file(self, file_data: bytes, filename: str, content_type: str = "application/pdf", metadata: Optional[Dict[str, str]] = None) -> StorageObject:
-        if not self.client:
-            raise StorageServiceError("GCS", "GCS client not initialized")
-        try:
-            blob = self.bucket.blob(filename)
-            blob.upload_from_string(file_data, content_type=content_type, metadata=metadata)
-            url = f"https://storage.googleapis.com/{self.bucket.name}/{filename}"
-            return StorageObject(key=filename, url=url, size=len(file_data), content_type=content_type, metadata=metadata or {})
-        except Exception as e:
-            logger.error(f"Failed to upload to GCS: {e}")
-            raise StorageServiceError("GCS", str(e))
-
-    def download_file(self, key: str) -> bytes:
-        if not self.client:
-            raise StorageServiceError("GCS", "GCS client not initialized")
-        try:
-            blob = self.bucket.blob(key)
-            return blob.download_as_bytes()
-        except Exception as e:
-            logger.error(f"Failed to download from GCS: {e}")
-            raise StorageServiceError("GCS", str(e))
-
-    def delete_file(self, key: str) -> bool:
-        if not self.client:
-            return False
-        try:
-            blob = self.bucket.blob(key)
-            blob.delete()
-            return True
-        except Exception as e:
-            logger.error(f"Failed to delete from GCS: {e}")
-            return False
-
-    def get_file_url(self, key: str, expires_in: int = 3600) -> str:
-        if not self.client:
-            return ""
-        try:
-            blob = self.bucket.blob(key)
-            url = blob.generate_signed_url(version="v4", expiration=expires_in)
-            return url
-        except Exception as e:
-            logger.error(f"Failed to generate GCS URL: {e}")
-            return ""
-
-    def list_files(self, prefix: str = "") -> List[str]:
-        if not self.client:
-            return []
-        try:
-            blobs = self.bucket.list_blobs(prefix=prefix)
-            return [blob.name for blob in blobs]
-        except Exception as e:
-            logger.error(f"Failed to list GCS files: {e}")
-            return []
-
-
 class CloudStorageService:
     def __init__(self, provider: Optional[str] = None):
         self.provider_name = provider or settings.STORAGE_PROVIDER
@@ -266,11 +199,8 @@ class CloudStorageService:
             self.provider = LocalStorageService()
         elif self.provider_name == "s3":
             self.provider = S3StorageService()
-        elif self.provider_name == "gcs":
-            self.provider = GCSStorageService()
         else:
-            logger.warning(f"Unknown storage provider: {self.provider_name}, using local")
-            self.provider = LocalStorageService()
+            raise RuntimeError(f"Unknown STORAGE_PROVIDER: {self.provider_name!r} (use local or s3)")
 
     def upload_file(self, file_data: bytes, filename: str, content_type: str = "application/pdf", metadata: Optional[Dict[str, str]] = None) -> StorageObject:
         return self.provider.upload_file(file_data, filename, content_type, metadata)
@@ -290,7 +220,8 @@ class CloudStorageService:
     def upload_resume(self, user_id: int, file_data: bytes, filename: str, content_type: str = "application/pdf") -> StorageObject:
         import re
         import time
-        timestamp = int(time.time())
+        import uuid
+        timestamp = f"{int(time.time())}_{uuid.uuid4().hex[:8]}"     # two uploads in one second must not overwrite each other
         # Never trust client-supplied names: strip directories and unsafe characters
         safe = os.path.basename(filename.replace("\\", "/"))
         base_name, ext = os.path.splitext(safe)

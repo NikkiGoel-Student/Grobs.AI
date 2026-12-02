@@ -40,14 +40,14 @@ class EventResponse(EventBase):
         from_attributes = True
 
 @router.get("/events", response_model=List[EventResponse])
-async def get_events(
+def get_events(
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
 ):
     return db.query(CalendarEvent).filter(CalendarEvent.user_id == current_user.id).all()
 
 @router.post("/events", response_model=EventResponse)
-async def create_event(
+def create_event(
     event: EventCreate,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)
@@ -62,7 +62,7 @@ async def create_event(
     return db_event
 
 @router.put("/events/{event_id}", response_model=EventResponse)
-async def update_event(
+def update_event(
     event_id: int,
     event_update: EventUpdate,
     current_user: User = Depends(get_current_user),
@@ -85,7 +85,7 @@ async def update_event(
     return db_event
 
 @router.delete("/events/{event_id}")
-async def delete_event(
+def delete_event(
     event_id: int,
     current_user: User = Depends(get_current_user),
     db: Session = Depends(get_db)

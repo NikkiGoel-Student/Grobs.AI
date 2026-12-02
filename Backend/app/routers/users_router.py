@@ -1,159 +1,94 @@
-"""
-Users router for user profile and dashboard management.
-"""
-from fastapi import APIRouter, Depends, HTTPException
-from sqlalchemy.orm import Session
+"""Profile, settings and dashboard. The email address cannot be changed here: it identifies the account."""
 from typing import Optional
 
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field, field_validator
+from sqlalchemy.orm import Session
+
 from app.database.session import get_db
-from app.models import User, Resume, JobApplication, SavedJob, UserSettings
-from app.schemas.user import (
-    UserProfileResponse,
-    UserUpdate as UserProfileUpdate,
-    DashboardStats,
-    UserSettingsResponse,
-    UserSettingsUpdate
-)
+from app.models import InterviewSession, JobApplication, Resume, SavedJob, User, UserSettings
 from app.utils.dependencies import get_current_user
-from app.utils.cache import cache_response
-
-from datetime import datetime
-
 
 router = APIRouter(prefix="/api/users", tags=["Users"])
+FIELDS = ("full_name", "phone", "location", "title", "linkedin_url", "website", "bio", "experience_level", "avatar_url")
 
 
-# ==================== Endpoints ====================
+class Profile(BaseModel):
+    full_name: Optional[str] = Field(None, max_length=200)
+    phone: Optional[str] = Field(None, max_length=60)
+    location: Optional[str] = Field(None, max_length=200)
+    title: Optional[str] = Field(None, max_length=200)
+    linkedin_url: Optional[str] = Field(None, max_length=500)
+    website: Optional[str] = Field(None, max_length=500)
+    avatar_url: Optional[str] = Field(None, max_length=500)
+    bio: Optional[str] = Field(None, max_length=3000)
+    experience_level: Optional[str] = Field(None, max_length=40)
 
-@router.get("/me", response_model=UserProfileResponse)
-async def get_current_user_profile(
-    current_user: User = Depends(get_current_user)
-):
-    """
-    Get current user's full profile.
-    """
-    return current_user
-
-
-@router.put("/me", response_model=UserProfileResponse)
-async def update_current_user_profile(
-    profile_data: UserProfileUpdate,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """
-    Update current user's profile.
-    """
-    # Update only provided fields
-    update_data = profile_data.model_dump(exclude_unset=True)
-    
-    for field, value in update_data.items():
-        setattr(current_user, field, value)
-    
-    db.commit()
-    db.refresh(current_user)
-    
-    return current_user
+    @field_validator("linkedin_url", "website", "avatar_url")
+    @classmethod
+    def web_only(cls, v):
+        if v and ":" in v.split("/")[0] and not v.lower().startswith(("http://", "https://")):
+            raise ValueError("Use a web address (https://…)")
+        return v
 
 
-@router.get("/me/dashboard-stats", response_model=DashboardStats)
-@cache_response(ttl=300)
-async def get_dashboard_stats(
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """
-    Get dashboard statistics for current user.
-    """
-    # Count resumes
-    total_resumes = db.query(Resume).filter(
-        Resume.user_id == current_user.id
-    ).count()
-    
-    # Calculate average ATS score from resumes
-    resumes = db.query(Resume).filter(
-        Resume.user_id == current_user.id,
-        Resume.ats_score.isnot(None)
-    ).all()
-    
-    if resumes:
-        avg_ats_score = sum(r.ats_score for r in resumes) / len(resumes)
-    else:
-        avg_ats_score = 0.0
-    
-    # Count applications
-    total_applications = db.query(JobApplication).filter(
-        JobApplication.user_id == current_user.id
-    ).count()
-    
-    # Count saved jobs
-    total_saved_jobs = db.query(SavedJob).filter(
-        SavedJob.user_id == current_user.id
-    ).count()
-    
-    # Get applications by status
-    applications = db.query(JobApplication).filter(
-        JobApplication.user_id == current_user.id
-    ).all()
-    
-    applications_by_status = {}
-    for app in applications:
-        status = app.status or "unknown"
-        applications_by_status[status] = applications_by_status.get(status, 0) + 1
-    
-    return DashboardStats(
-        total_resumes=total_resumes,
-        avg_ats_score=round(avg_ats_score, 1),
-        total_applications=total_applications,
-        total_saved_jobs=total_saved_jobs,
-        applications_by_status=applications_by_status
-    )
+class Settings(BaseModel):
+    email_notifications: Optional[bool] = None
+    job_alerts: Optional[bool] = None
 
 
-@router.get("/me/settings", response_model=UserSettingsResponse)
-async def get_user_settings(
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """
-    Get current user's settings.
-    """
-    # Get or create settings for user
-    settings = db.query(UserSettings).filter(UserSettings.user_id == current_user.id).first()
-    
-    if not settings:
-        # Create default settings
-        settings = UserSettings(user_id=current_user.id)
-        db.add(settings)
+def _profile(u: User) -> dict:
+    return {"id": u.id, "email": u.email, "is_admin": u.is_admin, "email_verified": bool(u.email_verified_at), "created_at": u.created_at, **{f: getattr(u, f) for f in FIELDS}}
+
+
+def _settings(db: Session, user: User) -> UserSettings:
+    row = db.query(UserSettings).filter(UserSettings.user_id == user.id).first()
+    if row is None:
+        row = UserSettings(user_id=user.id)
+        db.add(row)
         db.commit()
-        db.refresh(settings)
-    
-    return settings
+    return row
 
 
-@router.put("/me/settings", response_model=UserSettingsResponse)
-async def update_user_settings(
-    settings_data: UserSettingsUpdate,
-    current_user: User = Depends(get_current_user),
-    db: Session = Depends(get_db)
-):
-    """
-    Update current user's settings.
-    """
-    # Get or create settings for user
-    settings = db.query(UserSettings).filter(UserSettings.user_id == current_user.id).first()
-    
-    if not settings:
-        settings = UserSettings(user_id=current_user.id)
-        db.add(settings)
-    
-    # Update only provided fields
-    update_data = settings_data.model_dump(exclude_unset=True)
-    for field, value in update_data.items():
-        setattr(settings, field, value)
-    
+@router.get("/me")
+def me(user: User = Depends(get_current_user)):
+    return _profile(user)
+
+
+@router.put("/me")
+def update_me(body: Profile, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    for k, v in body.model_dump(exclude_unset=True).items():
+        setattr(user, k, (v or "").strip() or None)
     db.commit()
-    db.refresh(settings)
-    
-    return settings
+    return _profile(user)
 
+
+@router.get("/me/dashboard")
+def dashboard(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    resumes = db.query(Resume).filter(Resume.user_id == user.id).order_by(Resume.updated_at.desc()).all()
+    apps = db.query(JobApplication).filter(JobApplication.user_id == user.id).order_by(JobApplication.id.desc()).all()
+    scores = [r.ats_score for r in resumes if r.ats_score is not None]
+    by_status: dict = {}
+    for a in apps:
+        by_status[a.status] = by_status.get(a.status, 0) + 1
+    from app.modules.resumes.service import summary
+    return {"resumes": len(resumes), "average_score": round(sum(scores) / len(scores), 1) if scores else None, "applications": len(apps), "by_status": by_status,
+            "saved_jobs": db.query(SavedJob).filter(SavedJob.user_id == user.id).count(),
+            "practice_sessions": db.query(InterviewSession).filter(InterviewSession.user_id == user.id).count(),
+            "latest_resumes": [summary(r) for r in resumes[:4]],
+            "latest_applications": [{"id": a.id, "job_title": a.job_title, "company": a.company, "status": a.status, "applied_date": a.applied_date} for a in apps[:5]]}
+
+
+@router.get("/me/settings")
+def get_settings(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    s = _settings(db, user)
+    return {"email_notifications": s.email_notifications, "job_alerts": s.job_alerts}
+
+
+@router.put("/me/settings")
+def put_settings(body: Settings, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    s = _settings(db, user)
+    for k, v in body.model_dump(exclude_unset=True, exclude_none=True).items():
+        setattr(s, k, v)
+    db.commit()
+    return {"email_notifications": s.email_notifications, "job_alerts": s.job_alerts}
