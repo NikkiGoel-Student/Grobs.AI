@@ -1,4 +1,3 @@
-import { useNavigate } from 'react-router-dom';
 import { useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useForm } from 'react-hook-form';
@@ -27,19 +26,28 @@ const Profile = ({ data }) => {
   );
 };
 
+const PREFS = [['email_notifications', 'Email me when a resume is ready'], ['job_alerts', 'Notify me about new jobs that match my resume']];
+
+/** Checkbox that changes at once and goes back if saving fails. */
+const Toggle = ({ name, label, value, save }) => {
+  const [on, setOn] = useState(value);
+  return (
+    <label className="flex items-center gap-3 text-slate-100">
+      <input type="checkbox" className="h-4 w-4 accent-blue-500" checked={on}
+        onChange={(e) => { const next = e.target.checked; setOn(next); save.mutate({ [name]: next }, { onError: () => setOn(!next) }); }} />{label}
+    </label>
+  );
+};
+
 const Preferences = () => {
   const client = useQueryClient();
   const query = useQuery({ queryKey: ['settings'], queryFn: users.settings });
-  const save = useMutation({
-    mutationFn: users.saveSettings,
-    onSuccess: (d) => client.setQueryData(['settings'], d),
-  });
-  return <Card className="space-y-3"><h2 className="text-lg font-semibold text-white">Notifications</h2><ErrorNotice error={save.error} /><Query query={query}>{(s) => [['email_notifications', 'Email me when a resume is ready'], ['job_alerts', 'Notify me about new jobs that match my resume']].map(([k, l]) => <label key={k} className="flex items-center gap-3 text-slate-100"><input type="checkbox" className="h-4 w-4 accent-blue-500" checked={Boolean(s[k])} onChange={(e) => {
-      // show the change at once (a controlled checkbox must change in the same render); put the old value back if saving fails
-      const old = client.getQueryData(['settings']);
-      client.setQueryData(['settings'], { ...old, [k]: e.target.checked });
-      save.mutate({ [k]: e.target.checked }, { onError: () => client.setQueryData(['settings'], old) });
-    }} />{l}</label>)}</Query></Card>;
+  const save = useMutation({ mutationFn: users.saveSettings, onSuccess: (d) => client.setQueryData(['settings'], d) });
+  return (
+    <Card className="space-y-3"><h2 className="text-lg font-semibold text-white">Notifications</h2><ErrorNotice error={save.error} />
+      <Query query={query}>{(s) => PREFS.map(([k, l]) => <Toggle key={k} name={k} label={l} value={Boolean(s[k])} save={save} />)}</Query>
+    </Card>
+  );
 };
 
 const Password = () => {
@@ -54,10 +62,10 @@ const Password = () => {
 
 const Danger = () => {
   const { end } = useAuth();
-  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [password, setPassword] = useState('');
-  const remove = useMutation({ mutationFn: () => auth.deleteAccount(password), onSuccess: () => { end(); navigate('/'); } });
+  const remove = useMutation({ mutationFn: () => auth.deleteAccount(password), // a full page load: nothing of the deleted account stays in memory, and no guard can redirect first
+  onSuccess: () => { end(); window.location.replace('/'); } });
   return (
     <Card className="space-y-3 border-rose-500/30"><h2 className="text-lg font-semibold text-white">Delete account</h2><p className="text-slate-200">Deletes your resumes, files, applications, practice sessions and profile for good.</p><Button variant="danger" onClick={() => { setPassword(''); remove.reset(); setOpen(true); }}>Delete my account</Button>
       {open && <Modal title="Delete your account?" onClose={() => setOpen(false)}><form className="space-y-4" onSubmit={(e) => { e.preventDefault(); remove.mutate(); }}><p>This cannot be undone. Enter your password to confirm.</p><ErrorNotice error={remove.error} /><Field label="Password"><input type="password" autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} /></Field><div className="flex justify-end gap-2"><Button variant="secondary" onClick={() => setOpen(false)}>Cancel</Button><Button type="submit" variant="danger" loading={remove.isPending}>Delete everything</Button></div></form></Modal>}</Card>
