@@ -101,9 +101,10 @@ what the parser was unsure about.
 - [x] **R1.8 · Frontend data layer (M)** — TanStack Query for resume screens; backend response
   cache removed for user data; mutations invalidate queries.
   — done 2026-12-04: TanStack Query on every screen; mutations invalidate; backend response cache deleted.
-- [ ] **R1.9 · Progress UI (S)** — follows `stage` (SSE, D-010), stops on `completed`/`failed`,
+- [x] **R1.9 · Progress UI (S)** — follows `stage` (SSE, D-010), stops on `completed`/`failed`,
   shows the error and a Retry button.
   *Accept:* 10 sample uploads, p95 upload-to-completed **< 5 s** (no LLM in the path).
+  — done 2026-12-04: Progress follows `stage` over SSE (4 s polling fallback while processing), stops on completed/failed, shows the error with Retry / upload another / write it yourself. Measured (Playwright, 10 golden files, PDF and DOCX, one at a time): 303–683 ms, **p95 683 ms** (< 5 s). Under heavy concurrency see P6.2.
 - [x] **R1.10 · Editor on the canonical schema (L)** — react-hook-form + zod; all sections incl.
   bullets, certifications, awards; save creates a version and queues re-scoring; old
   `Experience`/`Education`/`Project` tables and the three frontend mappers removed.
@@ -197,8 +198,9 @@ download; compare PDF with preview.
 - [ ] **P6.1 · Playwright E2E (L)** — register → upload → review → edit → preview/PDF → ATS vs JD →
   accept suggestions → find job → save → track application → practice interview → subscribe
   (Stripe test mode) → reset password. Runs in CI.
+  Notes (2026-12-04): **Partial.** 13 Playwright tests against the real API, worker, PostgreSQL, Redis, WeasyPrint and a local mail sink: upload → review → edit → preview/PDF → score → match/tailor → versions → suggestion accepted; unreadable file; recommended jobs → search → save → compare → track; practice session; verify email and reset password from the real emails, settings, account deletion; calendar, live notification, billing without Stripe, admin; returning to the page after login; speed; every page on desktop and on a phone (one h1, labelled controls, no sideways scrolling). All 13 passed (the last two after fixes found by these tests). Not covered: subscribing in Stripe test mode (no keys). Added to CI, not yet run on GitHub.
 - [ ] **P6.2 · Load test (M)** — Locust: 50 concurrent uploads, 200 readers; record p95s.
-  Notes (2026-12-04): **Partial.** `tests/locustfile.py` (uploaders + readers). Not done: the 50/200 run against a production-like deployment; see the report for the local measurement.
+  Notes (2026-12-04): **Partial.** `tests/locustfile.py`, run locally with 250 users (1 uploader : 4 readers) for 3 min, everything on one laptop (4 API processes, 1 worker with 4 threads): 29,062 requests, **0 failures**, 161 req/s; job search p50 470 ms / p95 1.2 s, dashboard p95 1.1 s, upload request p95 6.0 s. **Finding:** upload → completed p50 89 s with 50 concurrent uploaders — one worker handles ≈ 0.3 resumes/s, so workers must be scaled to upload volume. Not done: the run on production-like hardware.
 - [ ] **P6.3 · Security review (M)** — `/security-review`, dependency audit, upload validation,
   auth/IDOR checks on every route.
   Notes (2026-12-04): **Partial.** Done: route table sweep (every route needs a login unless listed; every resume/session route hides other users' data), upload validation (type, signature, size, DOCX zip bomb), stored-XSS check of the rendered resume, account takeover via email change closed, python-jose (unfixed advisory) replaced by PyJWT, `npm audit` 0 in production dependencies. Not done: `/security-review` by a second reviewer and pip-audit inside CI (added, not yet run on GitHub).

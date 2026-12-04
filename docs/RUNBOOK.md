@@ -96,7 +96,7 @@ code runs on the new schema. Run `alembic downgrade` only if a migration itself 
 cd Backend
 locust -f tests/locustfile.py --host http://127.0.0.1:8000 --headless -u 250 -r 25 -t 3m
 ```
-Users are split 1:4 into uploaders and readers; the pipeline needs a worker per ~10 concurrent uploads.
+Users are split 1:4 into uploaders and readers. Measured locally (one laptop, 1 worker with 4 threads): 0 failures at 161 req/s, but one worker completes only about 0.3 resumes/s, so 50 simultaneous uploaders wait ~90 s. Scale workers with upload volume (`--concurrency`, more worker containers).
 
 ## 7. Retired tables (needs owner approval, D-018)
 

@@ -128,3 +128,4 @@ Frontend/test-results/
 Frontend/test-results-mail/
 Frontend/playwright-report/
 Backend/uploads_e2e/
+Backend/logs/
