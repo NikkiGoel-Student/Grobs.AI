@@ -15,6 +15,6 @@ tests/
 *.log
 *.log.*
 uploads/
-chroma_db/
+uploads_e2e/
 data/
 backup_cleanup_*/

@@ -36,11 +36,17 @@ TestingSessionLocal = SessionLocal
 
 @pytest.fixture(scope="session", autouse=True)
 def schema():
+    # Two test runs on one database would empty it under each other: the second waits for the first.
+    lock = engine.connect()
+    lock.execute(text("SELECT pg_advisory_lock(7253)"))
+    lock.commit()
     with engine.begin() as c:
         c.execute(text("CREATE EXTENSION IF NOT EXISTS vector"))
         c.execute(text("DROP SCHEMA public CASCADE; CREATE SCHEMA public; CREATE EXTENSION IF NOT EXISTS vector"))
     Base.metadata.create_all(engine)
     yield
+    lock.execute(text("SELECT pg_advisory_unlock(7253)"))
+    lock.close()
 
 
 @pytest.fixture

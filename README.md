@@ -1,6 +1,8 @@
 # GrobsAI
 
-AI-powered career platform: resume parsing and ATS scoring, job matching, application tracking and interview preparation.
+Career platform: resume upload, review and editing, transparent resume scoring, job matching on real listings, application tracking and interview practice. The core works without any AI key (D-013); AI features turn on when `ANTHROPIC_API_KEY` is set.
+
+Operations, backups and incident notes: [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 | Directory   | Contents |
 |-------------|----------|
@@ -9,10 +11,10 @@ AI-powered career platform: resume parsing and ATS scoring, job matching, applic
 
 ## Local development
 
-**Services** (PostgreSQL with pgvector, Redis) — requires Docker Desktop:
+**Services** (PostgreSQL with pgvector, Redis, and a WeasyPrint container for PDF export on Windows) — requires Docker Desktop:
 
 ```powershell
-docker compose -f docker-compose.dev.yml up -d
+docker compose -f docker-compose.dev.yml up -d --build
 ```
 
 **Backend**
@@ -27,11 +29,12 @@ alembic upgrade head          # create/upgrade the schema (the only way the sche
 uvicorn app.main:app --reload
 ```
 
-In a second terminal, start the background worker (resume processing, emails):
+In a second terminal, start the background worker (resume processing, job ingestion, emails). Restart it after code changes: it does not reload.
+For the schedule (job ingestion every 6 hours, reminders) also run `celery -A app.workers.celery_app beat -l info`.
 
 ```powershell
 cd Backend; .\.venv\Scripts\Activate.ps1
-celery -A app.workers.celery_app worker -P solo -l info
+celery -A app.workers.celery_app worker -P solo -Q high,default,low -l info
 ```
 
 PostgreSQL and Redis are required: the API refuses to start, with instructions, if either is
@@ -43,19 +46,21 @@ than `localhost` in service URLs on Windows (`localhost` adds ~2 s per connectio
 ```bash
 cd Frontend
 npm install
-npm run dev                   # http://localhost:5173, talks to http://localhost:8000
+npm run dev                   # http://localhost:5173, talks to http://127.0.0.1:8000
 ```
 
 **Tests**
 
 ```bash
-cd Backend && ENVIRONMENT=testing pytest tests
+cd Backend && pytest tests -q                         # PostgreSQL database grobsai_test (created by the tests)
+cd Backend && ENVIRONMENT=testing python -m eval.parse_eval   # parsing accuracy on the golden set
 cd Frontend && npm run lint && npm run build
+cd Frontend && npx playwright test                   # whole journeys in a real browser (database grobsai_e2e)
 ```
 
 ## Production deployment (Docker Compose)
 
-The stack runs PostgreSQL, Redis, the API (gunicorn + uvicorn workers), a Celery worker and nginx serving the frontend and proxying `/api` and `/ws` on the same origin.
+The stack runs PostgreSQL, Redis, the API (gunicorn + uvicorn workers), a Celery worker, Celery beat and nginx serving the frontend and proxying `/api` (including the `/api/events` stream) on the same origin.
 
 ```bash
 cp .env.example .env          # fill in every REQUIRED value

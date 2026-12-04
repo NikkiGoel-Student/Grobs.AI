@@ -16,7 +16,7 @@ RETIRED_COLUMNS = {
     "interview_questions": {"focus_areas"},
     "interview_answers": {"answer_audio_url", "answer_video_url", "suggested_improvements", "tone_analysis", "filler_words_detected"},
 }
-SQL_ONLY_INDEXES = {"ix_jobs_fts", "ix_jobs_vector"}
+SQL_ONLY_INDEXES = {"ix_jobs_search", "ix_jobs_vector"}
 
 
 def include_object(obj, name, type_, reflected, compare_to):

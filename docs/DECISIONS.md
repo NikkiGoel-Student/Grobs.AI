@@ -85,3 +85,34 @@ commits but no write access for this machine's GitHub account.
 **Decision:** The working repository is **`github.com/NikkiGoel-Student/Grobs.AI`** (remote `origin`).
 The older history is kept; `NisRajVats/Grobs-AI-COmplete` stays as remote `nisraj` for reference.
 One branch + PR per ROADMAP task, CI must pass before merge, `main` protected (GitHub settings).
+
+### D-014 · Dependencies added and removed (no-AI product) · Proposed · 2026-12-04
+**Decision:** Added (licence): pgvector (MIT), fastembed (Apache-2.0), weasyprint (BSD-3, D-009), PyYAML (MIT),
+pyjwt (MIT, replaces python-jose, which has an unfixed advisory PYSEC-2026-4298), pip-audit and locust (dev; Apache-2.0
+/ MIT); frontend @tanstack/react-query, react-hook-form, @hookform/resolvers, zod, react-is (all MIT), @playwright/test
+(Apache-2.0, dev). Removed: torch, sentence-transformers, transformers, scikit-learn, xgboost, spacy, chromadb, pinecone,
+weaviate, faiss, PyMuPDF (D-008), openai, google-genai, pandas, numpy (direct), passlib (bcrypt is used directly),
+google-cloud-storage (D-011), opentelemetry, prometheus; frontend bootstrap, i18next, framer-motion, clsx.
+No AGPL/GPL package was added.
+
+### D-015 · Rule-based parser instead of the LLM-first parser in ARCHITECTURE.md · Proposed · 2026-12-04
+**Context:** ARCHITECTURE.md describes `parse.py` as an LLM call with a labelled fallback; D-013 makes the rule-based
+parser primary until Phase AI. **Decision:** `modules/resumes/parse.py` is the rule-based engine; AI parsing lives in
+`modules/resumes/ai_assist.py`, is off by default (`AI_PARSING`), used only for paid plans, and every AI value not found
+literally in the file is shown for review. spaCy and dateparser (named in R1.4) were not needed: the golden set reached its
+target with regular expressions, phonenumbers and word lists, so the dependency was not added.
+
+### D-016 · PDF rendering on Windows development machines · Proposed · 2026-12-04
+**Context:** WeasyPrint (D-009) needs Pango, which Windows does not have. **Decision:** a small WeasyPrint container
+(`Backend/pdf_service`, in docker-compose.dev.yml) renders the same HTML when `PDF_RENDER_URL` is set. Production and CI
+render in-process. There is no second PDF engine.
+
+### D-017 · Tests run on PostgreSQL, not SQLite · Proposed · 2026-12-04
+**Decision:** `pytest` uses `TEST_DATABASE_URL` (default: database `grobsai_test` in the dev container, created and
+emptied by the tests; the name must end in `_test`). End-to-end tests use `grobsai_e2e`. This follows D-004: vectors and
+full-text search are PostgreSQL features, and a SQLite test would test a different system.
+
+### D-018 · Tables the code no longer uses are kept until approved for removal · Proposed · 2026-12-04
+**Decision:** education, experience, projects, skills, job_skills, job_embeddings, resume_contents, resume_analyses and the
+columns listed in `Backend/migrations/retired.py` stay in the database (ignored by `alembic check`). Dropping them deletes
+data and needs the owner's approval; the migration to drop them is described in docs/RUNBOOK.md.

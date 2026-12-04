@@ -2,7 +2,8 @@
 from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy import JSON, Boolean, Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.dialects.postgresql import TSVECTOR
+from sqlalchemy import JSON, Boolean, Computed, Column, DateTime, Float, ForeignKey, Integer, String, Text
 from sqlalchemy.orm import relationship
 
 from app.database.session import Base
@@ -28,6 +29,8 @@ class Job(Base):
     is_active = Column(Boolean, default=True, server_default="true", nullable=False, index=True)
     last_seen_at = Column(DateTime, nullable=True, index=True)
     vector = Column(Vector(384), nullable=True)
+    # full-text search document, kept by PostgreSQL (J3.3)
+    search = Column(TSVECTOR, Computed("to_tsvector('english', coalesce(title,'') || ' ' || coalesce(company,'') || ' ' || coalesce(description,''))", persisted=True))
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
 

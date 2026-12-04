@@ -137,6 +137,7 @@ test('jobs: recommended with reasons, search, save, compare, track', async ({ pa
   await page.keyboard.press('Enter');
   await expect(page.getByRole('status').filter({ hasText: /job/ })).toBeVisible();
   await page.getByRole('link', { name: 'Details' }).first().click();
+  await expect(page).toHaveURL(/\/app\/jobs\/\d+$/);
   const title = await page.getByRole('heading', { level: 1 }).textContent();
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await expect(page.getByRole('button', { name: 'Saved' })).toBeVisible();

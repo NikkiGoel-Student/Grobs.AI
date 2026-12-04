@@ -8,7 +8,10 @@ from app.ai import embeddings
 from app.models import Job, Resume
 from app.modules.resumes import taxonomy
 
-FTS = "to_tsvector('english', coalesce(title,'') || ' ' || coalesce(company,'') || ' ' || coalesce(description,''))"
+FTS = "search"
+
+
+VECTOR_CUTOFF = 0.30
 
 
 def job_dict(job: Job, full: bool = False) -> Dict[str, Any]:
@@ -53,12 +56,14 @@ def search(db: Session, q: str = "", location: str = "", remote: Optional[bool] 
             f"SELECT id FROM jobs WHERE {cond} AND {FTS} @@ websearch_to_tsquery('english', :q) "
             f"ORDER BY (title ILIKE :qq) DESC, ts_rank(to_tsvector('english', coalesce(title,'')), websearch_to_tsquery('english', :q)) DESC, posted_date DESC NULLS LAST LIMIT 300"),
             {**params, "qq": f"%{_like(q)}%"})]
-        vector = embeddings.embed_one(q) if len(fts) < 300 else None
+        vector = embeddings.embed_query(q) if len(fts) < 300 else None
         vec = []
         if vector:
-            # semantic neighbours help when words differ; a cut-off keeps unrelated jobs out
-            vec = [r[0] for r in db.execute(text(f"SELECT id FROM jobs WHERE {cond} AND vector IS NOT NULL AND vector <=> CAST(:v AS vector) < 0.38 "
-                                                 "ORDER BY vector <=> CAST(:v AS vector) LIMIT 100"), {**params, "v": str(vector)})]
+            # Semantic neighbours help when the words differ. The index answers the ORDER BY; the cut-off is applied
+            # afterwards (in the WHERE clause it would disable the index). Measured: nonsense queries start at 0.36.
+            rows = db.execute(text(f"SELECT id, vector <=> CAST(:v AS vector) AS d FROM jobs WHERE {cond} AND vector IS NOT NULL "
+                                   "ORDER BY vector <=> CAST(:v AS vector) LIMIT 100"), {**params, "v": str(vector)})
+            vec = [job_id for job_id, d in rows if d < VECTOR_CUTOFF]
         mode = "hybrid" if vector else "text"
         rank: Dict[int, float] = {}
         for ids_, weight in ((fts, 1.5), (vec, 1.0)):

@@ -32,12 +32,14 @@ const Preferences = () => {
   const query = useQuery({ queryKey: ['settings'], queryFn: users.settings });
   const save = useMutation({
     mutationFn: users.saveSettings,
-    // show the change at once; put the old value back if saving fails
-    onMutate: (v) => { const old = client.getQueryData(['settings']); client.setQueryData(['settings'], { ...old, ...v }); return old; },
-    onError: (e, v, old) => client.setQueryData(['settings'], old),
     onSuccess: (d) => client.setQueryData(['settings'], d),
   });
-  return <Card className="space-y-3"><h2 className="text-lg font-semibold text-white">Notifications</h2><ErrorNotice error={save.error} /><Query query={query}>{(s) => [['email_notifications', 'Email me when a resume is ready'], ['job_alerts', 'Notify me about new jobs that match my resume']].map(([k, l]) => <label key={k} className="flex items-center gap-3 text-slate-100"><input type="checkbox" className="h-4 w-4 accent-blue-500" checked={Boolean(s[k])} onChange={(e) => save.mutate({ [k]: e.target.checked })} />{l}</label>)}</Query></Card>;
+  return <Card className="space-y-3"><h2 className="text-lg font-semibold text-white">Notifications</h2><ErrorNotice error={save.error} /><Query query={query}>{(s) => [['email_notifications', 'Email me when a resume is ready'], ['job_alerts', 'Notify me about new jobs that match my resume']].map(([k, l]) => <label key={k} className="flex items-center gap-3 text-slate-100"><input type="checkbox" className="h-4 w-4 accent-blue-500" checked={Boolean(s[k])} onChange={(e) => {
+      // show the change at once (a controlled checkbox must change in the same render); put the old value back if saving fails
+      const old = client.getQueryData(['settings']);
+      client.setQueryData(['settings'], { ...old, [k]: e.target.checked });
+      save.mutate({ [k]: e.target.checked }, { onError: () => client.setQueryData(['settings'], old) });
+    }} />{l}</label>)}</Query></Card>;
 };
 
 const Password = () => {

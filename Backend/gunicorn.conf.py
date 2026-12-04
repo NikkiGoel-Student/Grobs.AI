@@ -3,11 +3,11 @@ import os
 
 bind = f"{os.getenv('HOST', '0.0.0.0')}:{os.getenv('PORT', '8000')}"
 
-# Each worker loads the ML models (sentence-transformers etc.), so keep this modest.
+# The API holds no models (the worker does); scale with CPU cores.
 workers = int(os.getenv("WEB_CONCURRENCY", "2"))
 worker_class = "uvicorn.workers.UvicornWorker"
 
-# LLM-backed endpoints can be slow; don't kill workers mid-request.
+# Event streams are long-lived; requests themselves are short.
 timeout = int(os.getenv("GUNICORN_TIMEOUT", "180"))
 graceful_timeout = 30
 keepalive = 5

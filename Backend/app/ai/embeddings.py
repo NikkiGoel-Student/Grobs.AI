@@ -5,6 +5,7 @@ The worker loads it at start and embeds resumes and jobs. The API loads it lazil
 user just typed (search, job match). No network after the first download.
 """
 import threading
+from functools import lru_cache
 from typing import List, Optional, Sequence
 
 from app.core.config import settings
@@ -47,6 +48,19 @@ def embed_one(text: str) -> Optional[List[float]]:
     """Vector, or None when the model is unavailable (caller labels the result)."""
     try:
         return embed([text])[0]
+    except EmbeddingUnavailable:
+        return None
+
+
+@lru_cache(maxsize=2048)
+def _query(text: str):
+    return tuple(embed([text])[0])
+
+
+def embed_query(text: str) -> Optional[List[float]]:
+    """Vector of a short search phrase; cached because the same phrases repeat and vectors never change."""
+    try:
+        return list(_query(text.strip().lower()[:200]))
     except EmbeddingUnavailable:
         return None
 
