@@ -444,7 +444,7 @@ def _education(out: ResumeDocument, lines: List[Line]) -> None:
 
     def fresh():
         nonlocal cur
-        cur = {"degree": "", "field": "", "institution": "", "start": "", "end": "", "score": "", "bullets": [], "sure": True, "loose": []}
+        cur = {"degree": "", "field": "", "institution": "", "location": "", "start": "", "end": "", "score": "", "bullets": [], "sure": True, "loose": []}
         entries.append(cur)
 
     in_table = False
@@ -500,6 +500,7 @@ def _education(out: ResumeDocument, lines: List[Line]) -> None:
             if re.fullmatch(r"(?:expected|graduated|graduation|year|passing|coursework)\b.*", part, re.I):
                 continue
             if is_location(part):
+                cur["location"] = cur["location"] or part      # "Noida, Uttar Pradesh" beside the school (Q7.9)
                 continue
             if not cur["institution"]:
                 cur["institution"], cur["sure"] = part, False
@@ -513,7 +514,7 @@ def _education(out: ResumeDocument, lines: List[Line]) -> None:
             continue
         n = len(out.education)
         out.education.append(Education(institution=cur["institution"][:300], degree=cur["degree"][:300], field=cur["field"][:300],
-                                       start=cur["start"], end=cur["end"], score=cur["score"][:100], bullets=[b[:2000] for b in cur["bullets"]][:30]))
+                                       location=cur["location"][:300], start=cur["start"], end=cur["end"], score=cur["score"][:100], bullets=[b[:2000] for b in cur["bullets"]][:30]))
         _conf(out, f"education.{n}.institution", 0.9 if cur["institution"] and cur["sure"] else 0.4 if cur["institution"] else 0.0)
         _conf(out, f"education.{n}.degree", 0.9 if cur["degree"] and cur["sure"] else 0.4 if cur["degree"] else 0.0)
         _conf(out, f"education.{n}.end", 0.95 if cur["end"] or cur["start"] else 0.3)
