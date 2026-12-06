@@ -65,11 +65,17 @@ def year_month(s, want):
     return 1.0 if str(s or "")[:len(want)] == want else 0.0
 
 
+def _v2(e, g, keys):
+    """Schema v2 values (D-019), scored only where the record states them."""
+    return [(1, link(g.get(k)) == link(e[k]) if k == "url" else fuzzy(e[k], g.get(k))) for k in keys if e.get(k)]
+
+
 def entry_score(e, g, kind):
     if kind == "work":
-        return (2 * fuzzy(e["position"], g.get("position")) + 2 * fuzzy(e["company"], g.get("company"))
-                + year_month(g.get("start"), e["start"]) + (1.0 if norm(e["end"]) == norm(g.get("end")) else 0.0)
-                + 2 * fuzzy(" ".join(e["bullets"]), " ".join(g.get("bullets") or []))) / 8
+        parts = [(2, fuzzy(e["position"], g.get("position"))), (2, fuzzy(e["company"], g.get("company"))),
+                 (1, year_month(g.get("start"), e["start"])), (1, 1.0 if norm(e["end"]) == norm(g.get("end")) else 0.0),
+                 (2, fuzzy(" ".join(e["bullets"]), " ".join(g.get("bullets") or [])))] + _v2(e, g, ["url"])
+        return sum(w * s for w, s in parts) / sum(w for w, _ in parts)
     if kind == "education":
         parts = [(2, fuzzy(e["institution"], g.get("institution"))), (2, fuzzy(e["degree"], g.get("degree"))),
                  (1, year_month(g.get("end"), e["end"]))]
@@ -77,8 +83,10 @@ def entry_score(e, g, kind):
             parts.append((1, fuzzy(e["field"], g.get("field"))))
         if e["score"]:
             parts.append((1, 1.0 if re.search(r"[\d.]+", e["score"]).group() in str(g.get("score")) else 0.0))
+        parts += _v2(e, g, ["location"])
         return sum(w * s for w, s in parts) / sum(w for w, _ in parts)
-    return (2 * fuzzy(e["name"], g.get("name")) + fuzzy(" ".join(e["bullets"]), " ".join(g.get("bullets") or []))) / 3
+    parts = [(2, fuzzy(e["name"], g.get("name"))), (1, fuzzy(" ".join(e["bullets"]), " ".join(g.get("bullets") or [])))]         + _v2(e, g, ["description", "status", "url"])
+    return sum(w * s for w, s in parts) / sum(w for w, _ in parts)
 
 
 def entries(expected, got, kind):

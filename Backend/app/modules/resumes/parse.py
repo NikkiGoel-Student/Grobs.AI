@@ -305,7 +305,11 @@ def _work(out: ResumeDocument, lines: List[Line]) -> None:
         text = l.text
         found = None if l.bullet else _take_range(text)
         if cur is not None and not l.bullet and LINK_LINE.match(text.strip()):
-            cur["bullets"].append(text)
+            u = URL.search(text)
+            if u and not cur.get("url"):
+                cur["url"] = u.group().rstrip("/")      # "GitHub: github.com/x/y" under a job is its link (Q7.6)
+            else:
+                cur["bullets"].append(text)
             cur["open"] = False
             continue
         if cur is not None and cur["para"] and cur["open"] and not l.bullet and not found and not l.bold:
@@ -370,7 +374,7 @@ def _work(out: ResumeDocument, lines: List[Line]) -> None:
             dates = (_date(m.group(1)), _date(m.group(1)), False) if m else ("", "", False)
             if m:
                 position, company, location = (_tidy(SINGLE.sub("", x)) for x in (position, company, location))
-        out.work.append(Work(position=position[:300], company=company[:300], location=location[:300],
+        out.work.append(Work(position=position[:300], company=company[:300], location=location[:300], url=cur.get("url", "")[:500],
                              start=dates[0], end=dates[1], current=dates[2], bullets=[x[:2000] for x in cur["bullets"]][:60]))
         _conf(out, f"work.{n}.position", 0.9 if sure and position else 0.4 if position else 0.0)
         _conf(out, f"work.{n}.company", 0.85 if sure and company else 0.4 if company else 0.0)
@@ -574,8 +578,7 @@ def _projects(out: ResumeDocument, lines: List[Line]) -> None:
             cur["second"] = True
             sub, *more = [c.strip() for c in l.text.split("\t")]
             cur["tech"] = cur["tech"] or next((c for c in more if not SINGLE.search(c)), "")
-            if sub:
-                cur["bullets"].append(sub)
+            cur["desc"] = sub                       # "Web Application" is a sub-title, not a bullet (Q7.6)
             continue
         cur = {"name": "", "tech": "", "bullets": [], "dates": ("", "", False), "url": ""}
         entries.append(cur)
@@ -593,7 +596,9 @@ def _projects(out: ResumeDocument, lines: List[Line]) -> None:
             if body:
                 cur["bullets"].append(body)
             continue
-        bits = [b for b in (_tidy(x) for x in re.split(r"\t|\s*[|•·]\s*", text)) if b and not STATUS.match(b)]
+        bits = [b for b in (_tidy(x) for x in re.split(r"\t|\s*[|•·]\s*", text)) if b]
+        cur["status"] = next((b.strip("()") for b in bits if STATUS.match(b)), "")
+        bits = [b for b in bits if not STATUS.match(b)]
         if len(bits) > 1 and re.fullmatch(ONE, bits[-1], re.I):
             cur["dates"] = (cur["dates"][0], _date(bits.pop()), False)
         if not bits:
@@ -607,11 +612,12 @@ def _projects(out: ResumeDocument, lines: List[Line]) -> None:
         if not cur["name"] and not cur["bullets"]:
             continue
         n = len(out.projects)
+        extra = {"description": cur.get("desc", "")[:300], "status": cur.get("status", "")[:40]}
         try:
             out.projects.append(Project(name=cur["name"][:300], technologies=cur["tech"][:500], url=cur["url"], start=cur["dates"][0],
-                                        end=cur["dates"][1], bullets=[b[:2000] for b in cur["bullets"]][:60]))
+                                        end=cur["dates"][1], bullets=[b[:2000] for b in cur["bullets"]][:60], **extra))
         except ValueError:
-            out.projects.append(Project(name=cur["name"][:300], technologies=cur["tech"][:500], bullets=[b[:2000] for b in cur["bullets"]][:60]))
+            out.projects.append(Project(name=cur["name"][:300], technologies=cur["tech"][:500], bullets=[b[:2000] for b in cur["bullets"]][:60], **extra))
         _conf(out, f"projects.{n}.name", 0.85 if cur["name"] and cur["bullets"] else 0.45)
         if len(out.projects) >= 60:
             break

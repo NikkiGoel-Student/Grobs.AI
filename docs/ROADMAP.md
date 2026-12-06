@@ -261,10 +261,14 @@ Do not put the resume or its owner's details in the repo or in notes (the repo i
   fields, zod schema and the template (status beside the dates, description with technologies, school location beside
   the dates). Tests `test_resume_schema_v2.py` (3); 310 passed; lint + build clean. Live: the test resume loads as v2,
   saved values appear in preview HTML and PDF.
-- [ ] **Q7.6 · Project/experience sub-lines (M)** — an italic sub-title line under a project becomes
+- [x] **Q7.6 · Project/experience sub-lines (M)** — an italic sub-title line under a project becomes
   `description`, "In Progress/Completed" becomes `status`, a "GitHub:/Link:/URL:" line becomes the entry's
   `url` (work and projects), not a bullet.
   *Accept:* new golden cases; no subtitle or link line appears in `bullets`.
+  — done 2026-12-06: new golden record w09 (the real resume's layout, invented person); w01's expected values corrected
+  (sub-titles were expected as bullets); eval scores v2 fields where a record states them. Tests `test_parse_entries.py` (3);
+  314 passed. Eval 99.5% on 34 files (w01/w09 projects 1.00; w01 work 0.98 → 1.00; education 0.86 on w01/w09 = school
+  location, expected by Q7.9). Live: real resume → job link, both sub-titles and statuses as fields, no link/sub-title bullets.
 - [ ] **Q7.7 · Skills with parentheses (S)** — "Tool (A, B, C)" stays one skill "Tool" with the detail kept as
   written; known skills inside parentheses ("Advanced Excel (Pivot Tables, VLOOKUP)") are still found.
   *Accept:* golden cases for both shapes; no generic words ("Database", "Storage") become skills.

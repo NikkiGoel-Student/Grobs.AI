@@ -17,9 +17,10 @@ def rec(id, split, body, name="", email="", phone="", location="", links=(), hea
         "basics": {"name": name, "email": email, "phone": phone, "location": location, "links": list(links),
                    "headline": headline, "summary": summary},
         "skills": list(skills),
-        "work": [dict(zip(("position", "company", "location", "start", "end", "bullets"), w)) for w in work],
-        "education": [dict(zip(("degree", "field", "institution", "start", "end", "score"), e)) for e in education],
-        "projects": [dict(zip(("name", "technologies", "bullets"), p)) for p in projects],
+        # optional trailing values (schema v2, D-019): work url; education location; project description, status, url
+        "work": [dict(zip(("position", "company", "location", "start", "end", "bullets", "url"), w)) for w in work],
+        "education": [dict(zip(("degree", "field", "institution", "start", "end", "score", "location"), e)) for e in education],
+        "projects": [dict(zip(("name", "technologies", "bullets", "description", "status", "url"), p)) for p in projects],
         "certificates": list(certs), "awards": list(awards), "languages": list(langs)}}
 
 
@@ -36,9 +37,10 @@ WILD = [
 <h2>ACHIEVEMENTS &amp; CERTIFICATIONS</h2><p>SQL (Intermediate) Certification, HackerRank</p><p>Winner, Smart Campus Hackathon 2023</p>""",
   "Ritika Sharma", "ritika.sharma@example.com", "9812345670", "", ["linkedin.com/in/ritikasharma", "github.com/ritikas"], "", "",
   ["Python", "Java", "SQL", "FastAPI", "Flask", "Flutter"],
-  [("Backend Developer Intern", "Quanta Softech Pvt Ltd.", "Remote", "2024-06", "2024-08", ["Wrote 24 REST endpoints in FastAPI for an inventory product used by three warehouses, and documented every one of them in Swagger for the mobile team.", "Reduced average query time from 900 ms to 120 ms."])],
-  [("Bachelor of Engineering", "Computer Science", "Chitkara University", "2021-08", "2025-05", "")],
-  [("PlantDoc – Leaf Disease Detector", "", ["Computer Vision App", "Classified 38 leaf diseases with 94% accuracy."]), ("Split Fare", "", ["Mobile Application", "Splits cab fares between friends by distance."])],
+  [("Backend Developer Intern", "Quanta Softech Pvt Ltd.", "Remote", "2024-06", "2024-08", ["Wrote 24 REST endpoints in FastAPI for an inventory product used by three warehouses, and documented every one of them in Swagger for the mobile team.", "Reduced average query time from 900 ms to 120 ms."], "github.com/ritikas/inventory")],
+  [("Bachelor of Engineering", "Computer Science", "Chitkara University", "2021-08", "2025-05", "", "Rajpura, Punjab")],
+  [("PlantDoc – Leaf Disease Detector", "", ["Classified 38 leaf diseases with 94% accuracy."], "Computer Vision App", "Completed", "github.com/ritikas/plantdoc"),
+   ("Split Fare", "", ["Splits cab fares between friends by distance."], "Mobile Application", "In Progress")],
   ["SQL (Intermediate) Certification, HackerRank"], ["Winner, Smart Campus Hackathon 2023"]),
  # one-line entries "Title, Company (dates)" and paragraphs instead of bullets
  rec("w02", "wild", """<style>body{font:11pt 'Liberation Sans'}h1{font-size:18pt}h2{font-size:13pt;margin:12px 0 4px}</style><h1>MARCUS BELL</h1><p>12 Elm Street, Portland, OR 97201<br>Phone: 503-555-0129<br>Email: marcus.bell@example.com</p>
@@ -118,6 +120,33 @@ WILD = [
   [("Head Brewer", "Öresund Brewery", "Malmö", "2016", "2023", ["Scaled output from 200 to 1,900 hectolitres per year.", "Won two export contracts."]),
    ("Cellar Hand", "Skåne Ales", "Lund", "2013", "2016", ["Ran the bottling line."])],
   [("Diploma", "Brewing Technology", "Lund Technical College", "", "2012", "")]),
+ # LaTeX one-pager (Q7.6-Q7.9): italic project sub-title + status, "GitHub:" lines under a job and projects,
+ # skills with parentheses, labelled certificates "(Issuer, Year)", school location on the right
+ rec("w09", "wild", """<style>body{font:10pt 'Liberation Serif'}h1{text-align:center;font-size:24pt;margin:0}h2{font:bold 12pt 'Liberation Serif';border-bottom:1px solid;margin:8px 0 2px}p{margin:1px 0}ul{margin:1px 0;list-style:none}li:before{content:'– '}</style>
+<h1>Aarav Mehta</h1><p style='text-align:center'>9876501234 | aarav.mehta@example.com | linkedin.com/in/aaravmehta | github.com/aaravm</p>
+<h2>PROFESSIONAL SUMMARY</h2><p>Detail-oriented Information Technology graduate with hands-on experience in SQL, Excel and Python dashboards, looking for an entry-level data analyst role.</p>
+<h2>TECHNICAL SKILLS</h2><p><b>Programming &amp; Query Languages:</b> SQL, Python, R</p><p><b>Data Analysis:</b> Advanced Excel (Pivot Tables, VLOOKUP), Data Cleaning, Data Visualization</p><p><b>Database &amp; Backend:</b> PostgreSQL, Firebase (Firestore, Authentication, Hosting)</p><p><b>Tools &amp; Platforms:</b> Git, Tableau, Jupyter</p>
+<h2>EDUCATION</h2><p><b>Amity University, Noida</b> <span style='float:right'>Noida, Uttar Pradesh</span></p><p><i>Bachelor of Technology in Information Technology <span style='float:right'>Aug 2021 – May 2025</span></i></p>
+<h2>PROFESSIONAL EXPERIENCE</h2><p><b>Brightline Analytics Pvt Ltd.</b> <span style='float:right'>Remote</span></p><p><i>Data Analyst Intern <span style='float:right'>Jan 2024 – Apr 2024</span></i></p><ul><li>Cleaned and merged sales data from four regional spreadsheets into one weekly report for the sales team.</li><li>Wrote SQL queries that cut the monthly reporting effort from two days to three hours.</li></ul><p><i>GitHub:</i> github.com/aaravm/brightline-reports</p>
+<h2>KEY PROJECTS</h2><p><b>RetailPulse – Sales Insight Dashboard</b> <span style='float:right'>In Progress</span></p><p><i>Business Intelligence Tool <span style='float:right'>Python, PostgreSQL, Tableau</span></i></p><ul><li>Building a dashboard that shows daily sales, returns and stock levels for a chain of twelve stores.</li><li>Designing the PostgreSQL schema and the nightly import from the point-of-sale exports.</li></ul><p><i>GitHub:</i> github.com/aaravm/retailpulse</p>
+<p><b>QueueLess</b> <span style='float:right'>Completed</span></p><p><i>Mobile Web Application <span style='float:right'>React.js, Firebase</span></i></p><ul><li>Built a virtual queue for a college canteen used by 300 students a day.</li></ul><p><i>GitHub:</i> github.com/aaravm/queueless</p>
+<h2>ACHIEVEMENTS &amp; CERTIFICATIONS</h2><p><b>Technical Certifications:</b> Python (Basic) Certification (HackerRank, 2024)</p><p><b>Hackathon Achievements:</b> Winner, Smart City Hackathon (2024) — built a parking finder in 24 hours</p>
+<h2>ADDITIONAL INFORMATION</h2><p><b>Data Handling:</b> Experience with structured and semi-structured datasets</p><p><b>Learning Agility:</b> Quick learner who adapts to new tools</p>""",
+  "Aarav Mehta", "aarav.mehta@example.com", "9876501234", "", ["linkedin.com/in/aaravmehta", "github.com/aaravm"], "",
+  "Detail-oriented Information Technology graduate with hands-on experience in SQL, Excel and Python dashboards, looking for an entry-level data analyst role.",
+  ["SQL", "Python", "R", "Advanced Excel", "Pivot Tables", "VLOOKUP", "Data Cleaning", "Data Visualization", "PostgreSQL",
+   "Firebase (Firestore, Authentication, Hosting)", "Git", "Tableau", "Jupyter"],
+  [("Data Analyst Intern", "Brightline Analytics Pvt Ltd.", "Remote", "2024-01", "2024-04",
+    ["Cleaned and merged sales data from four regional spreadsheets into one weekly report for the sales team.",
+     "Wrote SQL queries that cut the monthly reporting effort from two days to three hours."], "github.com/aaravm/brightline-reports")],
+  [("Bachelor of Technology", "Information Technology", "Amity University, Noida", "2021-08", "2025-05", "", "Noida, Uttar Pradesh")],
+  [("RetailPulse – Sales Insight Dashboard", "Python, PostgreSQL, Tableau",
+    ["Building a dashboard that shows daily sales, returns and stock levels for a chain of twelve stores.",
+     "Designing the PostgreSQL schema and the nightly import from the point-of-sale exports."],
+    "Business Intelligence Tool", "In Progress", "github.com/aaravm/retailpulse"),
+   ("QueueLess", "React.js, Firebase", ["Built a virtual queue for a college canteen used by 300 students a day."],
+    "Mobile Web Application", "Completed", "github.com/aaravm/queueless")],
+  ["Python (Basic) Certification"], ["Hackathon Achievements: Winner, Smart City Hackathon — built a parking finder in 24 hours"]),
 ]
 
 
@@ -138,9 +167,11 @@ def docx_bytes(blocks):
     return buf.getvalue()
 
 
-def main():
+def main(only=()):
     import httpx
     for w in WILD:
+        if only and w["id"] not in only:
+            continue
         ext = "docx" if w["docx"] else "pdf"
         if w["docx"]:
             data = docx_bytes(w["body"])
@@ -151,8 +182,9 @@ def main():
         (OUT / f"{w['id']}.{ext}").write_bytes(data)
         meta = {"file": f"{w['id']}.{ext}", "layout": "wild", "split": w["split"], "expected": w["expected"]}
         (OUT / f"{w['id']}.json").write_text(json.dumps(meta, indent=1, ensure_ascii=False), encoding="utf-8")
-    print(f"{len(WILD)} wild records written")
+    print("wild records written:", ", ".join(only) if only else len(WILD))
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    main(tuple(sys.argv[1:]))      # python -m eval.build_wild w09  -> rebuild only those records
