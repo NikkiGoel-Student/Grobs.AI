@@ -227,7 +227,7 @@ def retry(resume: Resume = Depends(owned), db: Session = Depends(get_db)):
 
 @router.get("/{resume_id}/render", response_class=HTMLResponse)
 def render_html(resume: Resume = Depends(owned), template: Optional[str] = Query(None)):
-    html = render.to_html(_document(resume), _template(template) or resume.template_name or "classic")
+    html = render.fitted_html(_document(resume), _template(template) or resume.template_name or "classic")
     return HTMLResponse(html, headers={"Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; sandbox", "Cache-Control": "no-store"})
 
 
@@ -235,7 +235,7 @@ def render_html(resume: Resume = Depends(owned), template: Optional[str] = Query
 def download_pdf(resume: Resume = Depends(owned), template: Optional[str] = Query(None)):
     doc = _document(resume)
     try:
-        pdf = render.to_pdf(render.to_html(doc, _template(template) or resume.template_name or "classic"))
+        _, pdf = render.fitted(doc, _template(template) or resume.template_name or "classic")
     except render.RenderUnavailable as exc:
         raise HTTPException(503, str(exc))
     name = re.sub(r"[^A-Za-z0-9 _-]+", "", doc.basics.name or resume.title or "resume").strip().replace(" ", "_") or "resume"

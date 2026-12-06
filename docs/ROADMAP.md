@@ -297,9 +297,20 @@ Do not put the resume or its owner's details in the repo or in notes (the repo i
   — done 2026-12-06: in a current job or an In Progress/Ongoing project, an "-ing" form of a known action verb counts;
   "Working on" stays weak; finished entries unchanged. Test `test_ongoing_work_may_start_with_an_ing_verb`; 324 passed.
   Live: real resume verbs 6/10 → 8/9 bullets (10/10 points), score 72 → 75; only "Working on …" is suggested.
-- [ ] **Q7.12 · One-page resumes stay one page (M)** — the default template keeps a one-page source on one page
+- [x] **Q7.12 · One-page resumes stay one page (M)** — the default template keeps a one-page source on one page
   (tighter spacing, fit-to-page step when it overflows by < 15%); section order follows the source.
   *Accept:* test — the real test resume and 5 one-page golden resumes export to 1 page; preview = PDF still holds.
+  — done 2026-12-06 (one-page part; section order split into Q7.16): when a resume spills onto one more page, two tighter
+  spacing levels are tried (the second sets 9.8pt type) and the first that removes the page is used for both the PDF and
+  the preview (choice kept per content hash). Tests `test_fit_to_page.py` (8; real engine: WeasyPrint in CI, the dev
+  container here) incl. 6 one-page golden resumes × 3 templates and a long resume that loses at most one page;
+  `test_pdf_is_rendered_from_the_preview_html` still passes; 332 passed. Live: real resume 2 → 1 page in classic and
+  modern (compact already 1); download 1.5 s the first time, 0.5 s after. In the first seconds after an API start the
+  embedding warm-up (Q7.13) competes for CPU: first download then took 7.7 s.
+- [ ] **Q7.16 · Section order follows the source (S, needs a decision)** — the export uses a fixed order (summary,
+  experience, projects, education, skills…); the real resume had skills and education first. Store the order the
+  parser saw (`ResumeDocument.section_order`, schema v3 → new D-xxx) and let the user reorder sections in the editor.
+  *Accept:* golden case keeps the source order in preview and PDF; editor reorder test.
 - [x] **Q7.13 · No cold start on the first match (S)** — load the embedding model when the API starts, not on the
   first request (first JD match took 4.0 s, later ones 0.4 s). *Accept:* first match after restart < 1 s.
   — done 2026-12-06: the API warms the model in a background thread at start (`embeddings.warm_in_background`);
