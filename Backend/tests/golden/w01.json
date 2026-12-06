@@ -33,7 +33,8 @@
     "bullets": [
      "Wrote 24 REST endpoints in FastAPI for an inventory product used by three warehouses, and documented every one of them in Swagger for the mobile team.",
      "Reduced average query time from 900 ms to 120 ms."
-    ]
+    ],
+    "url": "github.com/ritikas/inventory"
    }
   ],
   "education": [
@@ -43,7 +44,8 @@
     "institution": "Chitkara University",
     "start": "2021-08",
     "end": "2025-05",
-    "score": ""
+    "score": "",
+    "location": "Rajpura, Punjab"
    }
   ],
   "projects": [
@@ -51,17 +53,20 @@
     "name": "PlantDoc – Leaf Disease Detector",
     "technologies": "",
     "bullets": [
-     "Computer Vision App",
      "Classified 38 leaf diseases with 94% accuracy."
-    ]
+    ],
+    "description": "Computer Vision App",
+    "status": "Completed",
+    "url": "github.com/ritikas/plantdoc"
    },
    {
     "name": "Split Fare",
     "technologies": "",
     "bullets": [
-     "Mobile Application",
      "Splits cab fares between friends by distance."
-    ]
+    ],
+    "description": "Mobile Application",
+    "status": "In Progress"
    }
   ],
   "certificates": [
