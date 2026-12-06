@@ -62,6 +62,9 @@ async def lifespan(app: FastAPI):
     # PostgreSQL and Redis are required outside tests (D-004, D-005). The schema is managed only by Alembic.
     from app.core.startup_checks import verify_services
     verify_services(settings, engine)
+    from app import ai
+    if ai.available():
+        ai.gateway()        # import the SDK (seconds) once here, never inside a request (Q7.2)
     yield
     engine.dispose()
 

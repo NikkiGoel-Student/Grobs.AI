@@ -3,6 +3,8 @@ from typing import List
 
 from pydantic import BaseModel, Field
 
+from app.ai import gateway
+
 
 FEEDBACK = """You review one interview practice answer. Judge only what the candidate wrote. Quote or point at their own words.
 Criteria: answers the question; clear structure (STAR for behavioural); specific actions; a result; concise.
@@ -22,12 +24,12 @@ class Feedback(BaseModel):
 
 
 async def feedback(user_id: int, question: str, kind: str, answer: str, role: str) -> Feedback:
-    from app.ai import client     # lazy: importing the SDK takes seconds
+    client = gateway()
     content = f"<role>{role}</role>\n<question type=\"{kind}\">{question}</question>\n<answer>\n{answer}\n</answer>"
     return await client.structured(user_id, "interview_feedback", FEEDBACK, content, Feedback, max_tokens=8000)
 
 
 def chat(user_id: int, resume_text: str, messages: List[dict]):
-    from app.ai import client     # lazy: importing the SDK takes seconds
+    client = gateway()
     system = CHAT + (f"\n\n<resume>\n{resume_text[:20000]}\n</resume>" if resume_text else "\n\nThe user has no resume yet.")
     return client.stream(user_id, "career_chat", system, messages)
