@@ -11,6 +11,13 @@ M ≈ 1 day, L ≈ 2–3 days (split anything larger). When a task is done, tick
 ~9 weeks), launchable on its own. Then add Anthropic AI as an upgrade (Phase AI, ~2 weeks) once
 tokens are bought. J3 can run in parallel with R2 if a second person joins.
 
+**Path to 100% (set 2026-12-06).** "100%" = every task below ticked with evidence, not a feeling.
+Order: **S0** (ship to GitHub, CI green) → **Q7** (fixes from the real-resume test) → finish **R1.3, R1.5,
+P5.4, P5.6, P6.1–P6.5** → launch without AI → **AI.1–AI.6** after tokens are bought.
+Items only the owner can unblock: S0.1, S0.3, Q7.4 target countries, Q7.10 real resumes, SMTP credentials,
+Stripe test keys (P5.4/P6.1), a staging host (P6.4), legal pages (P6.5), Anthropic key (Phase AI),
+acceptance of D-014 – D-019.
+
 ---
 
 ## Phase F0 — Foundation (3–4 days)
@@ -191,6 +198,91 @@ download; compare PDF with preview.
   Notes (2026-12-04): **Partial.** Bootstrap, framer-motion and i18next removed; one small component set (`components/ui.jsx`) with labelled fields, dialogs, focus styles, skip link, reduced motion; Playwright checks every page for one h1, labelled controls and no sideways scrolling on desktop and a phone. Not done: shadcn/ui was not adopted (own components instead), no screen-reader test by a person.
 - [x] **P5.7 · Observability + limits (M)** — Redis rate limiting; Sentry; request IDs in logs.
   — done 2026-12-04: Redis fixed-window limits (stricter for auth routes), Sentry with PII off, `X-Request-ID` on every response and in every log line.
+---
+
+## Phase S0 — Ship what exists (½ day, do first)
+
+Nothing after F0.4 is on GitHub yet: 11 commits live only on the local branch `feature/no-ai-completion`,
+so CI has never run. Every later task depends on this.
+
+- [ ] **S0.1 · Repository privacy (S, human)** — owner decides: make the repo private and/or rewrite history to
+  remove author emails. *Accept:* decision written in DECISIONS.md; repo visibility matches it.
+  Notes (2026-12-06): owner approved D-020 — private, no history rewrite. **Waiting for the owner** to switch
+  visibility (GitHub → Settings → General → Danger Zone → Change visibility); no GitHub CLI/token on this machine.
+- [ ] **S0.2 · Push + CI green (M)** — push `feature/no-ai-completion`, open a PR, fix whatever CI finds
+  (pytest on PostgreSQL, lint, build, Playwright, pip-audit) without loosening any check.
+  *Accept:* all CI jobs green on GitHub (link in the note); PR merged into `main` by the owner.
+- [ ] **S0.3 · Protect `main` (S, human)** — GitHub settings: require PR + green CI (F0.2 leftover).
+
+---
+
+## Phase Q7 — Fixes from the first real-resume test (≈1 week)
+
+Source: 2026-12-06, one real data-analyst resume (one page, LaTeX) run through every feature via the API.
+Upload → completed in 3.2 s, nothing invented, AI features honestly "unavailable". These are what it exposed.
+Do not put the resume or its owner's details in the repo or in notes (the repo is public).
+
+**Bugs**
+
+- [ ] **Q7.1 · Interview questions follow the target role (S)** — a question of another role that matches a
+  resume skill (Java, JavaScript) scores the same as an in-role skill match (SQL), so a "Data Analyst" session
+  got Java/JS questions (`interview/service.select`). In-role questions must outrank off-role ones; off-role
+  questions only fill slots the role cannot.
+  *Accept:* test — role "Data Analyst" + resume skills {SQL, Python, Java, JavaScript}: every technical
+  question in 20 seeded sessions is `role=data` or generic; same check for 3 other roles.
+- [ ] **Q7.2 · "AI unavailable" is instant and never blocks (S)** — `/rewrite` imported the Anthropic SDK before
+  checking `ai.available()`: 11.2 s inside an `async def`, so the event loop (every user) froze. Check
+  availability first in every AI route; no SDK import on the request path when AI is off.
+  *Accept:* test asserts each AI route returns 503 `unavailable` without importing `anthropic`; measured < 100 ms.
+- [ ] **Q7.3 · Job preferences: country, city, remote, seniority (M)** — the user can set them in Settings
+  (pre-filled from the resume when present); recommendations filter by country/remote and down-rank levels
+  that do not fit (a student was shown "Senior" roles in France/Netherlands while 311 Indian listings exist).
+  Search gets a "my country" default. Needs a migration (user settings).
+  *Accept:* tests for filter + level rule; with country = India the top 20 recommendations for the test resume
+  are all India or remote, none "Senior/Lead/Principal".
+- [ ] **Q7.4 · More job sources for the users we have (M)** — measure listings per country; add public sources
+  (or Adzuna `in` with a key) until the target countries have ≥ 500 fresh listings each.
+  *Accept:* admin "job sources" shows the count per country; ingestion runs on schedule without errors.
+  Target countries confirmed by the owner first.
+
+**Parsing (golden set must not drop; add a case for each)**
+
+- [ ] **Q7.5 · Schema additions (S, needs D-019)** — `Project.description`, `Project.status`, `Education.location`;
+  `schema_version` 2 with an upgrade of stored documents; editor, review screen, templates show them.
+- [ ] **Q7.6 · Project/experience sub-lines (M)** — an italic sub-title line under a project becomes
+  `description`, "In Progress/Completed" becomes `status`, a "GitHub:/Link:/URL:" line becomes the entry's
+  `url` (work and projects), not a bullet.
+  *Accept:* new golden cases; no subtitle or link line appears in `bullets`.
+- [ ] **Q7.7 · Skills with parentheses (S)** — "Tool (A, B, C)" stays one skill "Tool" with the detail kept as
+  written; known skills inside parentheses ("Advanced Excel (Pivot Tables, VLOOKUP)") are still found.
+  *Accept:* golden cases for both shapes; no generic words ("Database", "Storage") become skills.
+- [ ] **Q7.8 · Certificates and awards (S)** — strip a leading "Label:" prefix; take issuer and year from
+  "(Issuer, 2025)". *Accept:* golden cases; issuer and date filled.
+- [ ] **Q7.9 · Education location (S)** — the right-aligned place next to the institution goes to
+  `Education.location`. *Accept:* golden case.
+- [ ] **Q7.10 · Real resumes in the golden set (M, human supplies files)** — at least 20 real resumes, anonymised
+  (names, contacts, employers replaced), with written consent; mix of LaTeX, Word, Canva, two-column, scanned.
+  *Accept:* `python -m eval.parse_eval` reports synthetic and real sets separately; AUDIT A2 uses the real number.
+
+**Score, preview, speed**
+
+- [ ] **Q7.11 · Verb rule for ongoing work (S)** — "Developing …" in an in-progress entry counts as an action verb;
+  sub-title lines are no longer scored as bullets (follows Q7.6). *Accept:* tests.
+- [ ] **Q7.12 · One-page resumes stay one page (M)** — the default template keeps a one-page source on one page
+  (tighter spacing, fit-to-page step when it overflows by < 15%); section order follows the source.
+  *Accept:* test — the real test resume and 5 one-page golden resumes export to 1 page; preview = PDF still holds.
+- [ ] **Q7.13 · No cold start on the first match (S)** — load the embedding model when the API starts, not on the
+  first request (first JD match took 4.0 s, later ones 0.4 s). *Accept:* first match after restart < 1 s.
+- [ ] **Q7.14 · Local dev parity (S)** — OCR on the dev machine (Tesseract install documented in README, checked by
+  `/health/ready`); SMTP credentials or a local mail sink in `.env.example` so emails arrive in dev.
+
+- [ ] **Q7.15 · Journey check for any resume (S)** — `python -m eval.journey <file.pdf>` runs register → upload →
+  score → match → tailor → preview/PDF → jobs → tracker → interview against a running stack and prints timings
+  and problems; the file is never copied into the repo; the test account is deleted at the end.
+
+**Exit:** `eval.journey` on the 2026-12-06 resume shows every item above fixed; the owner repeats the journey
+in the browser with their own resume.
+
 ---
 
 ## Phase P6 — Hardening and end-to-end testing (≈1 week) → launch without AI
