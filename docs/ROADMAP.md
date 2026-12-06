@@ -234,10 +234,14 @@ Do not put the resume or its owner's details in the repo or in notes (the repo i
   tests `test_questions_of_the_target_role_beat_skill_matches_of_other_roles` (4 roles × 20 seeds),
   `test_other_roles_fill_in_only_when_the_role_runs_out`, `test_data_analyst_gets_data_questions`; 303 passed.
   Live: 3 Data Analyst sessions for the test resume → 12/12 data questions (joins, Excel, metrics, A/B test); before: Java, JS, finance.
-- [ ] **Q7.2 · "AI unavailable" is instant and never blocks (S)** — `/rewrite` imported the Anthropic SDK before
+- [x] **Q7.2 · "AI unavailable" is instant and never blocks (S)** — `/rewrite` imported the Anthropic SDK before
   checking `ai.available()`: 11.2 s inside an `async def`, so the event loop (every user) froze. Check
   availability first in every AI route; no SDK import on the request path when AI is off.
   *Accept:* test asserts each AI route returns 503 `unavailable` without importing `anthropic`; measured < 100 ms.
+  — done 2026-12-06: `app.ai.gateway()` checks availability before importing the gateway; every AI call site uses it;
+  the API imports the SDK at startup when AI is on. Tests `test_ai_routes_answer_unavailable_without_importing_the_sdk`
+  (rewrite, interview feedback, chat; SDK import made impossible), `test_the_gateway_checks_availability_before_importing`; 305 passed.
+  Live: rewrite 11,231 ms → 21 ms (then 11–12 ms), chat 13 ms.
 - [ ] **Q7.3 · Job preferences: country, city, remote, seniority (M)** — the user can set them in Settings
   (pre-filled from the resume when present); recommendations filter by country/remote and down-rank levels
   that do not fit (a student was shown "Senior" roles in France/Netherlands while 311 Indian listings exist).
@@ -351,5 +355,5 @@ Findings outside the current task go here as one line (`date · finding · sugge
 - 2026-12-04 · Notification and interview timestamps are stored as strings without a time zone (legacy columns) · P6.3
 - 2026-12-04 · Real anonymised resumes are needed in the golden set; the current 34 are synthetic (F0.5 caveat) · F0.5
 - 2026-12-04 · Tesseract is not installed on the dev machine, so scanned PDFs fail there with a clear message (works in the Docker image) · R1.2
-- 2026-12-06 · `uvicorn --reload` on this Windows machine stopped reloading (process from 12-04 still served old code after edits); restart the API after backend changes until fixed · Q7.14
+- 2026-12-06 · On Windows, killing the `uvicorn --reload` parent leaves its server child alive and still accepting on the shared port, so a restarted API can answer with old code; stop every `spawn_main` child too (add to RUNBOOK) · Q7.14
 - 2026-12-06 · The 4-process API from the P6.2 load test (port 8010) was still running two days later; stopped · none

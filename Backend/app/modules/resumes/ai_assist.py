@@ -8,6 +8,7 @@ from typing import List
 
 from pydantic import BaseModel
 
+from app.ai import gateway
 from app.modules.resumes import taxonomy
 from app.modules.resumes.schema import Award, Basics, Certificate, Education, Extra, Language, Project, ResumeDocument, Skill, Work
 
@@ -36,7 +37,7 @@ class Rewrites(BaseModel):
 
 
 async def parse(user_id: int, text: str) -> ResumeDocument:
-    from app.ai import client     # lazy: importing the SDK takes seconds
+    client = gateway()
     parsed = await client.structured(user_id, "resume_parse", PARSE, f"<resume>\n{text}\n</resume>", ParsedResume)
     doc = ResumeDocument(source="ai", **parsed.model_dump())
     low = text.lower()
@@ -62,7 +63,7 @@ def invented(source: str, rewrite: str) -> List[str]:
 
 
 async def rewrite(user_id: int, bullets: List[str]) -> List[dict]:
-    from app.ai import client     # lazy: importing the SDK takes seconds
+    client = gateway()
     content = "\n".join(f"<bullet n=\"{i + 1}\">{b}</bullet>" for i, b in enumerate(bullets))
     result = await client.structured(user_id, "bullet_rewrite", REWRITE, content, Rewrites, max_tokens=8000)
     if len(result.rewrites) != len(bullets):

@@ -44,8 +44,8 @@ async def chat(body: ChatBody, context=Depends(_context)):
     if body.messages[0].role != "user" or body.messages[-1].role != "user":
         return JSONResponse(status_code=422, content={"detail": "The conversation must start and end with your message."})
     user_id, text = context
-    chunks = ai.chat(user_id, text, [m.model_dump() for m in body.messages])
     try:
+        chunks = ai.chat(user_id, text, [m.model_dump() for m in body.messages])
         first = await anext(chunks)            # errors before any text become a proper status code
     except StopAsyncIteration:
         first = ""

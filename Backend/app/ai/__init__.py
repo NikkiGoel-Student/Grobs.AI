@@ -51,6 +51,16 @@ def require_available() -> None:
         raise AIUnavailableError()
 
 
+def gateway():
+    """
+    The gateway module (`app.ai.client`), after checking that AI is configured. Importing the SDK takes
+    seconds, so it is never imported when AI is off (Q7.2); when AI is on, the API imports it at startup.
+    """
+    require_available()
+    from app.ai import client
+    return client
+
+
 def unavailable_payload(error: AIError, feature: str, **extra: Any) -> Dict[str, Any]:
     """Standard API body for an AI result that could not be produced."""
     return {"status": error.status.value, "reason": error.reason, "feature": feature, **extra}
