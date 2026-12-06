@@ -42,3 +42,23 @@ def test_ai_routes_answer_unavailable_without_importing_the_sdk(user, no_sdk):
 def test_the_gateway_checks_availability_before_importing():
     with pytest.raises(app.ai.AIUnavailableError):
         app.ai.gateway()
+
+
+def test_api_start_warms_the_embedding_model(monkeypatch):
+    # Q7.13: the first job match waited 4 s for the model to load inside the request
+    from fastapi.testclient import TestClient
+
+    from app.ai import embeddings
+    from app.main import app as api
+    started = []
+    monkeypatch.setattr(embeddings, "warm_in_background", lambda: started.append(True))
+    with TestClient(api):
+        pass
+    assert started == [True]
+
+
+def test_warm_up_reports_when_the_model_is_off(monkeypatch):
+    from app.ai import embeddings
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "EMBEDDING_IN_TESTS", False)
+    assert embeddings.warm() is False

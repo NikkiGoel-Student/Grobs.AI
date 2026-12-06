@@ -1,8 +1,8 @@
 """
 The one embedding model (D-006): fastembed/ONNX, loaded once per process.
 
-The worker loads it at start and embeds resumes and jobs. The API loads it lazily only for text the
-user just typed (search, job match). No network after the first download.
+The worker loads it at start and embeds resumes and jobs. The API warms it in a background thread at start
+(Q7.13), so the first search or job match does not wait for it. No network after the first download.
 """
 import threading
 from functools import lru_cache
@@ -36,6 +36,21 @@ def load():
                     logger.error(f"Embedding model could not be loaded: {exc}")
                     raise EmbeddingUnavailable("The text-matching model is not available.") from exc
     return _model
+
+
+def warm() -> bool:
+    """Load the model and run it once (the first run is slow too). False when it is off or cannot load."""
+    try:
+        embed(["warm up"])
+        return True
+    except EmbeddingUnavailable:
+        return False
+
+
+def warm_in_background() -> threading.Thread:
+    t = threading.Thread(target=warm, name="embedding-warmup", daemon=True)
+    t.start()
+    return t
 
 
 def embed(texts: Sequence[str]) -> List[List[float]]:

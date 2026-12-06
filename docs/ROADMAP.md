@@ -279,8 +279,11 @@ Do not put the resume or its owner's details in the repo or in notes (the repo i
 - [ ] **Q7.12 · One-page resumes stay one page (M)** — the default template keeps a one-page source on one page
   (tighter spacing, fit-to-page step when it overflows by < 15%); section order follows the source.
   *Accept:* test — the real test resume and 5 one-page golden resumes export to 1 page; preview = PDF still holds.
-- [ ] **Q7.13 · No cold start on the first match (S)** — load the embedding model when the API starts, not on the
+- [x] **Q7.13 · No cold start on the first match (S)** — load the embedding model when the API starts, not on the
   first request (first JD match took 4.0 s, later ones 0.4 s). *Accept:* first match after restart < 1 s.
+  — done 2026-12-06: the API warms the model in a background thread at start (`embeddings.warm_in_background`);
+  tests `test_api_start_warms_the_embedding_model`, `test_warm_up_reports_when_the_model_is_off`; 307 passed.
+  Live: first JD match after a clean restart 168 ms (was 4,040 ms), second 214 ms.
 - [ ] **Q7.14 · Local dev parity (S)** — OCR on the dev machine (Tesseract install documented in README, checked by
   `/health/ready`); SMTP credentials or a local mail sink in `.env.example` so emails arrive in dev.
 
