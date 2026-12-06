@@ -62,7 +62,11 @@ def level_for(title: str, years: Optional[float]) -> str:
 
 def select(role: str = "", kinds: Optional[List[str]] = None, level: str = "", skills: Optional[set] = None, count: int = 8, exclude: Optional[set] = None,
            rng: Optional[random.Random] = None) -> List[Dict[str, Any]]:
-    """Questions ranked by fit; each carries `why`. Randomness only breaks ties between equally fitting ones."""
+    """
+    Questions ranked by fit; each carries `why`. Randomness only breaks ties between equally fitting ones.
+    Tiers: questions of the target role first, then general ones; another role's question that matches a resume
+    skill only fills slots the first two cannot (a Data Analyst who knows Java is not asked Java first, Q7.1).
+    """
     rng = rng or random.Random()
     roles, kinds, skills, exclude = roles_for(role), kinds or ["behavioral", "technical", "hr"], skills or set(), exclude or set()
     pools: Dict[str, list] = {k: [] for k in kinds}
@@ -76,6 +80,7 @@ def select(role: str = "", kinds: Optional[List[str]] = None, level: str = "", s
         in_role = q.get("role") in roles if q.get("role") else False
         if q.get("role") and not in_role and not hit:
             continue
+        tier = 0 if roles and q.get("role") and not in_role else 2 if in_role else 1
         if hit:
             score, why = 3, f"Your resume or the job mentions {hit}"
         elif q.get("skills") and q["type"] == "technical":
@@ -87,9 +92,9 @@ def select(role: str = "", kinds: Optional[List[str]] = None, level: str = "", s
         else:
             score = 1
         if score >= 0:
-            pools[q["type"]].append((score + rng.random() * 0.9, {**q, "why": why}))
+            pools[q["type"]].append(((tier, score + rng.random() * 0.9), {**q, "why": why}))
     for pool in pools.values():
-        pool.sort(key=lambda x: -x[0])
+        pool.sort(key=lambda x: x[0], reverse=True)
     out: List[Dict[str, Any]] = []
     while len(out) < count and any(pools.values()):
         for k in kinds:                      # one of each kind in turn

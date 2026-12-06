@@ -224,12 +224,16 @@ Do not put the resume or its owner's details in the repo or in notes (the repo i
 
 **Bugs**
 
-- [ ] **Q7.1 · Interview questions follow the target role (S)** — a question of another role that matches a
+- [x] **Q7.1 · Interview questions follow the target role (S)** — a question of another role that matches a
   resume skill (Java, JavaScript) scores the same as an in-role skill match (SQL), so a "Data Analyst" session
   got Java/JS questions (`interview/service.select`). In-role questions must outrank off-role ones; off-role
   questions only fill slots the role cannot.
   *Accept:* test — role "Data Analyst" + resume skills {SQL, Python, Java, JavaScript}: every technical
   question in 20 seeded sessions is `role=data` or generic; same check for 3 other roles.
+  — done 2026-12-06: questions ranked in tiers (target role > general > other roles, which only fill gaps);
+  tests `test_questions_of_the_target_role_beat_skill_matches_of_other_roles` (4 roles × 20 seeds),
+  `test_other_roles_fill_in_only_when_the_role_runs_out`, `test_data_analyst_gets_data_questions`; 303 passed.
+  Live: 3 Data Analyst sessions for the test resume → 12/12 data questions (joins, Excel, metrics, A/B test); before: Java, JS, finance.
 - [ ] **Q7.2 · "AI unavailable" is instant and never blocks (S)** — `/rewrite` imported the Anthropic SDK before
   checking `ai.available()`: 11.2 s inside an `async def`, so the event loop (every user) froze. Check
   availability first in every AI route; no SDK import on the request path when AI is off.
@@ -347,3 +351,5 @@ Findings outside the current task go here as one line (`date · finding · sugge
 - 2026-12-04 · Notification and interview timestamps are stored as strings without a time zone (legacy columns) · P6.3
 - 2026-12-04 · Real anonymised resumes are needed in the golden set; the current 34 are synthetic (F0.5 caveat) · F0.5
 - 2026-12-04 · Tesseract is not installed on the dev machine, so scanned PDFs fail there with a clear message (works in the Docker image) · R1.2
+- 2026-12-06 · `uvicorn --reload` on this Windows machine stopped reloading (process from 12-04 still served old code after edits); restart the API after backend changes until fixed · Q7.14
+- 2026-12-06 · The 4-process API from the P6.2 load test (port 8010) was still running two days later; stopped · none

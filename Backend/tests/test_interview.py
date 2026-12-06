@@ -24,6 +24,33 @@ class TestBank:
         nurse = service.select("Nurse", ["technical"], "mid", set(), 5, rng=random.Random(1))
         assert nurse and all(q.get("role") in (None, "healthcare") for q in nurse)
 
+    @pytest.mark.parametrize("title, role, skills", [
+        ("Data Analyst", "data", {"SQL", "Python", "Java", "JavaScript", "React"}),
+        ("Software Engineer", "software", {"SQL", "Statistics", "A/B Testing", "Pandas"}),
+        ("Marketing Manager", "marketing", {"Python", "JavaScript", "SQL"}),
+        ("Staff Nurse", "healthcare", {"Excel", "Java"}),
+    ])
+    def test_questions_of_the_target_role_beat_skill_matches_of_other_roles(self, title, role, skills):
+        # Q7.1: a "Data Analyst" with Java on the resume was asked Java and JavaScript questions
+        for seed in range(20):
+            qs = service.select(title, ["technical"], "junior", skills, 5, rng=random.Random(seed))
+            assert len(qs) == 5
+            off = [q["question"] for q in qs if q.get("role") not in (None, role)]
+            assert not off, (seed, off)
+
+    def test_other_roles_fill_in_only_when_the_role_runs_out(self):
+        own = sum(q.get("role") == "healthcare" and q["type"] == "technical" for q in service.bank())
+        qs = service.select("Staff Nurse", ["technical"], "", {"Java", "SQL"}, own + 10, rng=random.Random(3))
+        roles = [q.get("role") for q in qs]
+        assert roles.count("healthcare") == own
+        first_other = next(i for i, r in enumerate(roles) if r not in (None, "healthcare"))
+        assert all(r in (None, "healthcare") for r in roles[:first_other])
+
+    def test_data_analyst_gets_data_questions(self):
+        qs = service.select("Data Analyst", ["technical"], "junior", {"SQL", "Java", "JavaScript"}, 4, rng=random.Random(0))
+        assert sum(q.get("role") == "data" for q in qs) >= 3
+        assert any("SQL" in q["why"] for q in qs)
+
     def test_coverage_reads_the_answer(self):
         out = service.coverage("I indexed the slow query and measured latency before and after, it fell by 40%", ["Measure the query first", "Add an index", "Explain replication"])
         assert [p["touched"] for p in out["points"]] == [True, True, False] and out["has_number"]
