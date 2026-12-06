@@ -60,6 +60,7 @@ h2 { font-size: 10pt; margin: .7em 0 .2em; text-transform: uppercase; border-bot
 <div class="entry">
   <div class="row"><strong>{{ w.position or w.company }}</strong><span class="when">{{ w | period }}</span></div>
   {% if w.position and (w.company or w.location) %}<div class="sub">{{ [w.company, w.location] | select | join(", ") }}</div>{% endif %}
+  {% if w.url %}<div>{{ w.url | link }}</div>{% endif %}
   {% if w.bullets %}<ul>{% for x in w.bullets if x %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
 </div>
 {% endfor %}
@@ -68,8 +69,8 @@ h2 { font-size: 10pt; margin: .7em 0 .2em; text-transform: uppercase; border-bot
 <h2>Projects</h2>
 {% for p in doc.projects %}
 <div class="entry">
-  <div class="row"><strong>{{ p.name }}</strong><span class="when">{{ p | period }}</span></div>
-  {% if p.technologies %}<div class="sub">{{ p.technologies }}</div>{% endif %}
+  <div class="row"><strong>{{ p.name }}</strong><span class="when">{{ [p | period, p.status] | select | join(" · ") }}</span></div>
+  {% if p.description or p.technologies %}<div class="sub">{{ [p.description, p.technologies] | select | join(" · ") }}</div>{% endif %}
   {% if p.url %}<div>{{ p.url | link }}</div>{% endif %}
   {% if p.bullets %}<ul>{% for x in p.bullets if x %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}
 </div>
@@ -79,7 +80,7 @@ h2 { font-size: 10pt; margin: .7em 0 .2em; text-transform: uppercase; border-bot
 <h2>Education</h2>
 {% for e in doc.education %}
 <div class="entry">
-  <div class="row"><strong>{{ e.institution or e.degree }}</strong><span class="when">{{ e | period }}</span></div>
+  <div class="row"><strong>{{ e.institution or e.degree }}</strong><span class="when">{{ [e.location, e | period] | select | join(" · ") }}</span></div>
   {% if e.institution and (e.degree or e.field) %}<div>{{ [e.degree, e.field] | select | join(" in ") }}</div>{% endif %}
   {% if e.score %}<div>{{ e.score }}</div>{% endif %}
   {% if e.bullets %}<ul>{% for x in e.bullets if x %}<li>{{ x }}</li>{% endfor %}</ul>{% endif %}

@@ -13,9 +13,9 @@ export const schema = z.object({
     name: text().min(1, 'Enter your name'), headline: text(), email: z.union([z.literal(''), z.email('Enter a valid email address')]), phone: text(60), location: text(),
     summary: text(5000), links: z.array(z.object({ label: text(), url })),
   }),
-  work: z.array(dated({ position: text(), company: text(), location: text(), current: z.boolean(), bullets }).refine((v) => v.position || v.company, { path: ['position'], message: 'Enter a position or a company' })),
-  education: z.array(dated({ institution: text(), degree: text(), field: text(), score: text(100), bullets }).refine((v) => v.institution || v.degree, { path: ['institution'], message: 'Enter a school or a degree' })),
-  projects: z.array(dated({ name: text().min(1, 'Enter a name'), technologies: text(500), url, bullets })),
+  work: z.array(dated({ position: text(), company: text(), location: text(), current: z.boolean(), url, bullets }).refine((v) => v.position || v.company, { path: ['position'], message: 'Enter a position or a company' })),
+  education: z.array(dated({ institution: text(), degree: text(), field: text(), location: text(), score: text(100), bullets }).refine((v) => v.institution || v.degree, { path: ['institution'], message: 'Enter a school or a degree' })),
+  projects: z.array(dated({ name: text().min(1, 'Enter a name'), description: text(), status: text(40), technologies: text(500), url, bullets })),
   skills: z.array(z.object({ name: text(120).min(1, 'Enter a skill'), category: text(80) })),
   certificates: z.array(z.object({ name: text().min(1, 'Enter a name'), issuer: text(), date })),
   awards: z.array(z.object({ title: text().min(1, 'Enter a title'), date })),
@@ -29,9 +29,9 @@ export const EMPTY = {
   work: [], education: [], projects: [], skills: [], certificates: [], awards: [], languages: [], extra: [], confidence: {},
 };
 export const BLANK = {
-  work: { position: '', company: '', location: '', start: '', end: '', current: false, bullets: [''] },
-  education: { institution: '', degree: '', field: '', start: '', end: '', score: '', bullets: [] },
-  projects: { name: '', technologies: '', url: '', start: '', end: '', bullets: [''] },
+  work: { position: '', company: '', location: '', start: '', end: '', current: false, url: '', bullets: [''] },
+  education: { institution: '', degree: '', field: '', location: '', start: '', end: '', score: '', bullets: [] },
+  projects: { name: '', description: '', status: '', technologies: '', url: '', start: '', end: '', bullets: [''] },
   skills: { name: '', category: '' }, certificates: { name: '', issuer: '', date: '' }, awards: { title: '', date: '' }, languages: { name: '', level: '' },
   extra: { title: '', lines: [''] },
 };

@@ -255,8 +255,12 @@ Do not put the resume or its owner's details in the repo or in notes (the repo i
 
 **Parsing (golden set must not drop; add a case for each)**
 
-- [ ] **Q7.5 · Schema additions (S, needs D-019)** — `Project.description`, `Project.status`, `Education.location`;
+- [x] **Q7.5 · Schema additions (S, needs D-019)** — `Project.description`, `Project.status`, `Education.location`;
   `schema_version` 2 with an upgrade of stored documents; editor, review screen, templates show them.
+  — done 2026-12-06: plus `Work.url` (D-019 amended). Old documents load as v2 with the new fields empty; editor/review
+  fields, zod schema and the template (status beside the dates, description with technologies, school location beside
+  the dates). Tests `test_resume_schema_v2.py` (3); 310 passed; lint + build clean. Live: the test resume loads as v2,
+  saved values appear in preview HTML and PDF.
 - [ ] **Q7.6 · Project/experience sub-lines (M)** — an italic sub-title line under a project becomes
   `description`, "In Progress/Completed" becomes `status`, a "GitHub:/Link:/URL:" line becomes the entry's
   `url` (work and projects), not a bullet.

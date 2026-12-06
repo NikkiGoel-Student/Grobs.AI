@@ -120,7 +120,8 @@ data and needs the owner's approval; the migration to drop them is described in 
 ### D-019 · Resume schema v2: project description/status, education location · Accepted · 2026-12-06
 **Context:** A real resume had a sub-title and a status ("In Progress") per project and a location per school; schema v1
 has no place for them, so the parser put sub-titles into bullets and dropped the rest (ROADMAP Q7.5–Q7.9).
-**Decision:** add `Project.description`, `Project.status`, `Education.location` (all optional, default empty) to
+**Decision:** add `Project.description`, `Project.status`, `Education.location` and `Work.url` (a "GitHub:" line under a job;
+added 2026-12-06 while implementing) — all optional, default empty — to
 `ResumeDocument` (D-003); `schema_version` becomes 2 and stored v1 documents are upgraded on read (new fields empty).
 **Consequences:** editor, review screen and templates show the fields; no database migration (the document is one
 encrypted JSON column); the golden set gains these fields.

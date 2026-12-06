@@ -8,7 +8,7 @@ from typing import Dict, List, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2          # 2: Project.description/status, Education.location, Work.url (D-019)
 Short = Field(default="", max_length=300)
 DATE = r"^(\d{4}(-(0[1-9]|1[0-2]))?)?$"
 
@@ -50,6 +50,7 @@ class Work(Dated):
     company: str = Short
     location: str = Short
     current: bool = False
+    url: str = Field(default="", max_length=500)
     bullets: List[str] = Field(default_factory=list, max_length=60)
 
 
@@ -57,12 +58,15 @@ class Education(Dated):
     institution: str = Short
     degree: str = Short
     field: str = Short
+    location: str = Short
     score: str = Field(default="", max_length=100)
     bullets: List[str] = Field(default_factory=list, max_length=30)
 
 
 class Project(Dated):
     name: str = Short
+    description: str = Short                # sub-title line: "Front-End Web Application"
+    status: str = Field(default="", max_length=40)     # "In Progress", "Completed"
     technologies: str = Field(default="", max_length=500)
     url: str = Field(default="", max_length=500)
     bullets: List[str] = Field(default_factory=list, max_length=60)
@@ -112,6 +116,12 @@ class ResumeDocument(Base):
     # field path ("basics.name", "work.0.company") -> 0..1; missing means the user wrote or confirmed it
     confidence: Dict[str, float] = Field(default_factory=dict)
 
+    @field_validator("schema_version")
+    @classmethod
+    def upgrade(cls, v: int) -> int:
+        """Older documents load as the current version: every version so far only added optional fields."""
+        return SCHEMA_VERSION
+
     def text(self) -> str:
         """Plain text of the whole resume (embeddings, keyword search, word counts)."""
         b = self.basics
@@ -119,9 +129,9 @@ class ResumeDocument(Base):
         for w in self.work:
             out += [f"{w.position} {w.company} {w.location}", *w.bullets]
         for e in self.education:
-            out += [f"{e.degree} {e.field} {e.institution} {e.score}", *e.bullets]
+            out += [f"{e.degree} {e.field} {e.institution} {e.location} {e.score}", *e.bullets]
         for p in self.projects:
-            out += [f"{p.name} {p.technologies}", *p.bullets]
+            out += [f"{p.name} {p.description} {p.technologies}", *p.bullets]
         out.append(", ".join(s.name for s in self.skills))
         out += [f"{c.name} {c.issuer}" for c in self.certificates] + [a.title for a in self.awards]
         out += [l.name for l in self.languages]

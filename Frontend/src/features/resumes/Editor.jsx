@@ -60,7 +60,7 @@ const shift = (confidence, section, map) => {
 };
 
 // Where an entry can be moved when the parser put it into the wrong section
-const toLines = (x) => [[x.position, x.company, x.degree, x.field, x.institution, x.name, x.title, x.technologies].filter(Boolean).join(', '), ...(x.bullets ?? x.lines ?? [])].filter(Boolean);
+const toLines = (x) => [[x.position, x.company, x.degree, x.field, x.institution, x.name, x.description, x.title, x.technologies].filter(Boolean).join(', '), ...(x.bullets ?? x.lines ?? [])].filter(Boolean);
 const CONVERT = {
   work: (x) => ({ ...BLANK.work, position: x.name || x.degree || x.title || '', company: x.institution || '', start: x.start || '', end: x.end || '', bullets: x.bullets ?? x.lines ?? [] }),
   projects: (x) => ({ ...BLANK.projects, name: x.name || x.title || [x.position, x.company].filter(Boolean).join(', ') || x.degree || 'Untitled', start: x.start || '', end: x.end || '', bullets: x.bullets ?? x.lines ?? [] }),
@@ -187,9 +187,9 @@ const Editor = () => (
       </div>
     </Card>
     <Links />
-    <Section name="work" title="Experience" one="Job" splittable render={(n) => <><div className="grid gap-3 sm:grid-cols-3"><F name={`${n}.position`} label="Position" /><F name={`${n}.company`} label="Company" /><F name={`${n}.location`} label="Location" /></div><Dates name={n} current /><Bullets name={`${n}.bullets`} label="Achievement" /></>} />
-    <Section name="education" title="Education" one="Degree" render={(n) => <><div className="grid gap-3 sm:grid-cols-2"><F name={`${n}.institution`} label="School" /><F name={`${n}.degree`} label="Degree" /><F name={`${n}.field`} label="Field" /><F name={`${n}.score`} label="Grade" /></div><Dates name={n} /><Bullets name={`${n}.bullets`} label="Detail" /></>} />
-    <Section name="projects" title="Projects" one="Project" splittable render={(n) => <><div className="grid gap-3 sm:grid-cols-2"><F name={`${n}.name`} label="Name" /><F name={`${n}.technologies`} label="Technologies" /><F name={`${n}.url`} label="Link" /></div><Dates name={n} /><Bullets name={`${n}.bullets`} label="Detail" /></>} />
+    <Section name="work" title="Experience" one="Job" splittable render={(n) => <><div className="grid gap-3 sm:grid-cols-3"><F name={`${n}.position`} label="Position" /><F name={`${n}.company`} label="Company" /><F name={`${n}.location`} label="Location" /><F name={`${n}.url`} label="Link" className="sm:col-span-3" /></div><Dates name={n} current /><Bullets name={`${n}.bullets`} label="Achievement" /></>} />
+    <Section name="education" title="Education" one="Degree" render={(n) => <><div className="grid gap-3 sm:grid-cols-2"><F name={`${n}.institution`} label="School" /><F name={`${n}.degree`} label="Degree" /><F name={`${n}.field`} label="Field" /><F name={`${n}.location`} label="Location" /><F name={`${n}.score`} label="Grade" /></div><Dates name={n} /><Bullets name={`${n}.bullets`} label="Detail" /></>} />
+    <Section name="projects" title="Projects" one="Project" splittable render={(n) => <><div className="grid gap-3 sm:grid-cols-2"><F name={`${n}.name`} label="Name" /><F name={`${n}.description`} label="Description" placeholder="Web application" /><F name={`${n}.status`} label="Status" placeholder="Completed" /><F name={`${n}.technologies`} label="Technologies" /><F name={`${n}.url`} label="Link" /></div><Dates name={n} /><Bullets name={`${n}.bullets`} label="Detail" /></>} />
     <Skills />
     <Section name="certificates" title="Certifications" one="Certification" render={(n) => <div className="grid gap-3 sm:grid-cols-3"><F name={`${n}.name`} label="Name" /><F name={`${n}.issuer`} label="Issuer" /><F name={`${n}.date`} label="Date" placeholder="YYYY-MM" /></div>} />
     <Section name="awards" title="Awards" one="Award" render={(n) => <div className="grid gap-3 sm:grid-cols-2"><F name={`${n}.title`} label="Title" /><F name={`${n}.date`} label="Date" placeholder="YYYY-MM" /></div>} />
