@@ -13,7 +13,7 @@ Environment at baseline: no `.env` (no LLM key), no Redis, SQLite, 0 jobs in the
 | A3 | Skills saved to DB | broken | fixed | Skills live inside each resume's document; test `test_skills_are_kept_for_two_users_with_the_same_skill` | R1.3 |
 | A4 | Resume preview | 40% | 95% | Preview is the HTML the PDF is made from; test `test_pdf_is_rendered_from_the_preview_html`; 3 templates | R1.11 |
 | A5 | Edit resume | 65% | 90% | Editor on the canonical schema, validation, versions + restore, re-score on save | R1.10 |
-| A6 | ATS score | 40% | 90% | Fixed rubric, points + reason per item, no keyword part without a job | R2.1 |
+| A6 | ATS score | 40% | 90% | Fixed rubric, points + reason per item, no keyword part without a job; ongoing work may start with "Developing …" | R2.1, Q7.11 |
 | A7 | ATS check vs job description | 45% | 90% | Matched/missing skills, required vs optional, no re-upload (test); first match after a restart 168 ms (model warmed at start) | R2.2, Q7.13 |
 | A8 | Optimization (general / JD) | 10% | 85% | Rule-based suggestions with accept/edit/dismiss; tailoring reorders and adds only skills the user ticks | R2.3, R2.4 |
 | A9 | Job search / recommendations | 5% | 85% | 7,796 real listings from 34 public boards (dev); hybrid FTS + vector search; recommendations with reasons. Search p95 297 ms (repeated phrases cached), ~350 ms for first-time phrases on this laptop | J3.1–J3.4 |

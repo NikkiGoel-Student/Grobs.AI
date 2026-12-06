@@ -292,8 +292,11 @@ Do not put the resume or its owner's details in the repo or in notes (the repo i
 
 **Score, preview, speed**
 
-- [ ] **Q7.11 · Verb rule for ongoing work (S)** — "Developing …" in an in-progress entry counts as an action verb;
+- [x] **Q7.11 · Verb rule for ongoing work (S)** — "Developing …" in an in-progress entry counts as an action verb;
   sub-title lines are no longer scored as bullets (follows Q7.6). *Accept:* tests.
+  — done 2026-12-06: in a current job or an In Progress/Ongoing project, an "-ing" form of a known action verb counts;
+  "Working on" stays weak; finished entries unchanged. Test `test_ongoing_work_may_start_with_an_ing_verb`; 324 passed.
+  Live: real resume verbs 6/10 → 8/9 bullets (10/10 points), score 72 → 75; only "Working on …" is suggested.
 - [ ] **Q7.12 · One-page resumes stay one page (M)** — the default template keeps a one-page source on one page
   (tighter spacing, fit-to-page step when it overflows by < 15%); section order follows the source.
   *Accept:* test — the real test resume and 5 one-page golden resumes export to 1 page; preview = PDF still holds.
