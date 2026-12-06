@@ -64,3 +64,24 @@ def test_a_tool_with_its_features_still_counts_as_that_skill(w09):
     assert taxonomy.canonical("Something Unknown (A, B)") == "Something Unknown (A, B)"
     out = job_match(w09, "Data analyst. We use Firebase, SQL, Python, Tableau and PostgreSQL every day.", similarity=0.5)
     assert {m["name"]: m["listed"] for m in out["matched"]}.get("Firebase") is True
+
+
+# Q7.8 · labelled certificates and awards
+def test_certificate_label_issuer_and_year(w09):
+    assert [(c.name, c.issuer, c.date) for c in w09.certificates] == [("Python (Basic) Certification", "HackerRank", "2024")]
+
+
+def test_award_year_in_the_middle_and_specific_labels_kept(w09):
+    assert [(a.title, a.date) for a in w09.awards] == [("Hackathon Achievements: Winner, Smart City Hackathon — built a parking finder in 24 hours", "2024")]
+
+
+@pytest.mark.parametrize("line, expected", [
+    ("Technical Certifications: SQL (Intermediate) Certification (HackerRank, 2025)", ("SQL (Intermediate) Certification", "HackerRank", "2025")),
+    ("Certifications: AWS Cloud Practitioner (Amazon Web Services, 2023)", ("AWS Cloud Practitioner", "Amazon Web Services", "2023")),
+    ("Google Data Analytics Certificate (Coursera)", ("Google Data Analytics Certificate (Coursera)", "", "")),
+    ("SQL (Intermediate) Certification, HackerRank", ("SQL (Intermediate) Certification, HackerRank", "", "")),
+])
+def test_certificate_lines(line, expected):
+    from app.modules.resumes.parse import _certificate
+    c = _certificate(line)
+    assert (c.name, c.issuer, c.date) == expected

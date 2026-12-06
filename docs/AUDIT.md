@@ -9,7 +9,7 @@ Environment at baseline: no `.env` (no LLM key), no Redis, SQLite, 0 jobs in the
 | ID | Feature | Baseline | Now (2026-12-04) | Evidence / what is still missing | Fixed by |
 |---|---|---|---|---|---|
 | A1 | Upload & processing pipeline | 45% | 90% | Celery chain with stages, always ends completed/failed, retry, sweep of stuck runs; 10 uploads p95 see ROADMAP R1.9. Missing: OCR not installed on the dev machine (scanned PDFs fail with a clear message) | R1.6, R1.7, R1.9 |
-| A2 | Parsing accuracy | ~35% (measured) | golden 99.8%, wild 95.1% first pass | `python -m eval.parse_eval`. The golden set is synthetic and written by the same author as the parser; old parser on the same set: 69.8%. Needs real anonymised resumes before the number means much | F0.5, R1.2–R1.5 |
+| A2 | Parsing accuracy | ~35% (measured) | golden 99.9% (34 files) | `python -m eval.parse_eval`. Synthetic set written by the parser's author (old parser: 69.8%); w09 copies the first real resume's layout. 2026-12-06: project sub-titles/status/links, school location, bracketed skills and labelled certificates fixed on that real resume. Still needs real anonymised resumes (Q7.10) | F0.5, R1.2–R1.5, Q7.6–Q7.9 |
 | A3 | Skills saved to DB | broken | fixed | Skills live inside each resume's document; test `test_skills_are_kept_for_two_users_with_the_same_skill` | R1.3 |
 | A4 | Resume preview | 40% | 95% | Preview is the HTML the PDF is made from; test `test_pdf_is_rendered_from_the_preview_html`; 3 templates | R1.11 |
 | A5 | Edit resume | 65% | 90% | Editor on the canonical schema, validation, versions + restore, re-score on save | R1.10 |
