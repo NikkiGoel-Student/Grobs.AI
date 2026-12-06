@@ -276,8 +276,12 @@ Do not put the resume or its owner's details in the repo or in notes (the repo i
   "Tool (…)" as Tool, so matching still counts it as listed. Tests `test_brackets_split_only_into_real_skills`,
   `test_a_tool_with_its_features_still_counts_as_that_skill` (fails without the fix); 317 passed; eval w09 skills 0.83 → 1.00,
   no other file changed. Live: "Supabase (Database, Authentication, Storage)" is one skill; Excel's pivot tables/VLOOKUP still split.
-- [ ] **Q7.8 · Certificates and awards (S)** — strip a leading "Label:" prefix; take issuer and year from
+- [x] **Q7.8 · Certificates and awards (S)** — strip a leading "Label:" prefix; take issuer and year from
   "(Issuer, 2025)". *Accept:* golden cases; issuer and date filled.
+  — done 2026-12-06: a label that only names the section is removed ("LeetCode Achievements:" is kept: it says more);
+  "(Issuer, Year)" fills issuer and date; a bracketed year inside an award becomes its date. Tests: 6 in `test_parse_entries.py`;
+  323 passed; eval 99.9% (w09 certificates 0 → 1.00, no other file changed). Live: ("SQL (Intermediate) Certification", HackerRank, 2025);
+  award dated 2025.
 - [x] **Q7.9 · Education location (S)** — the right-aligned place next to the institution goes to
   `Education.location`. *Accept:* golden case.
   — done 2026-12-06: a location part in an education entry is kept (was dropped). Test `test_school_location_is_kept`

@@ -701,16 +701,38 @@ def _trailing_date(text: str) -> Tuple[str, str]:
     return text, ""
 
 
+# "Technical Certifications: …" — a label that only names the section; "LeetCode Achievements: …" says more and stays
+GENERIC_LABEL = re.compile(r"^(?:(?:technical|professional|key|other|academic|notable|major)\s+)?(?:certifications?|certificates?|licen[cs]es?"
+                           r"|achievements?|awards?|honou?rs?|accomplishments?)\s*:\s*", re.I)
+ISSUER_YEAR = re.compile(r"\s*\(([^()]*?[A-Za-z][^()]*?),\s*((?:19|20)\d\d)\)\s*$")
+YEAR_IN_BRACKETS = re.compile(r"\s*\(((?:19|20)\d\d)\)")
+
+
+def _certificate(text: str) -> Certificate:
+    text = GENERIC_LABEL.sub("", text.strip())
+    m = ISSUER_YEAR.search(text)                     # "… Certification (HackerRank, 2025)" (Q7.8)
+    if m:
+        return Certificate(name=text[:m.start()].strip()[:300], issuer=m.group(1).strip()[:300], date=_date(m.group(2)))
+    name, when = _trailing_date(text)
+    bits = re.split(r"\s+[|–—]\s+|\s{2,}", name, maxsplit=1)
+    return Certificate(name=bits[0][:300], issuer=(bits[1] if len(bits) > 1 else "")[:300], date=when)
+
+
+def _award(text: str) -> Award:
+    title, when = _trailing_date(GENERIC_LABEL.sub("", text.strip()))
+    m = None if when else YEAR_IN_BRACKETS.search(title)
+    if m:                                            # "… Completion (2025) — 30-day streak"
+        title, when = (title[:m.start()] + title[m.end():]).strip(), _date(m.group(1))
+    return Award(title=title[:300], date=when)
+
+
 def _items(out: ResumeDocument, sections: Dict[str, List[Line]]) -> None:
     mixed = _items_of(sections.get("mixed", []))
     is_cert = [bool(re.search(r"certif|licen[sc]e|course|coursera|udemy|nptel|hackerrank", t, re.I)) for t in mixed]
     for text in (_items_of(sections.get("certificates", [])) + [t for t, c in zip(mixed, is_cert) if c])[:100]:
-        name, when = _trailing_date(text)
-        bits = re.split(r"\s+[|–—]\s+|\s{2,}", name, maxsplit=1)
-        out.certificates.append(Certificate(name=bits[0][:300], issuer=(bits[1] if len(bits) > 1 else "")[:300], date=when))
+        out.certificates.append(_certificate(text))
     for text in (_items_of(sections.get("awards", [])) + [t for t, c in zip(mixed, is_cert) if not c])[:100]:
-        title, when = _trailing_date(text)
-        out.awards.append(Award(title=title[:300], date=when))
+        out.awards.append(_award(text))
     for l in sections.get("languages", []):
         for item in split_list(re.sub(r"^\s*languages?\s*(?:known)?\s*:\s*", "", l.text, flags=re.I)):
             m = re.match(r"^([A-Za-zÀ-ÿ ]{2,40}?)\s*(?:\(([^)]+)\)|[-–:]\s*(.+))?$", item)
