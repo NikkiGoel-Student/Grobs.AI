@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.database.session import get_db
 from app.models import Job, JobSourceRun, Resume, SavedJob, User
-from app.modules.jobs import service
+from app.modules.jobs import geo, service
 from app.utils.dependencies import get_current_user
 
 router = APIRouter(prefix="/api/jobs", tags=["Jobs"])
@@ -15,8 +15,8 @@ router = APIRouter(prefix="/api/jobs", tags=["Jobs"])
 def search(q: str = Query("", max_length=200), location: str = Query("", max_length=100), remote: Optional[bool] = None, company: str = Query("", max_length=100),
            job_type: str = Query("", max_length=40), source: str = Query("", max_length=40), days: int = Query(0, ge=0, le=365),
            sort: str = Query("relevance", pattern="^(relevance|date)$"), page: int = Query(1, ge=1, le=200), size: int = Query(20, ge=1, le=50),
-           user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    out = service.search(db, q, location, remote, company, job_type, source, days, sort, page, size)
+           country: str = Query("", pattern="^([A-Za-z]{2})?$"), user: User = Depends(get_current_user), db: Session = Depends(get_db)):
+    out = service.search(db, q, location, remote, company, job_type, source, days, sort, page, size, country)
     last = db.query(JobSourceRun).filter(JobSourceRun.status == "ok").order_by(JobSourceRun.finished_at.desc()).first()
     saved = {j for j, in db.query(SavedJob.job_id).filter(SavedJob.user_id == user.id)}
     for j in out["jobs"]:
@@ -29,11 +29,17 @@ def recommendations(resume_id: int, limit: int = Query(20, ge=1, le=50), user: U
     resume = db.query(Resume).filter(Resume.id == resume_id, Resume.user_id == user.id).first()
     if resume is None:
         raise HTTPException(404, "Resume not found")
-    out = service.recommend(db, resume, limit)
+    out = service.recommend(db, resume, limit, service.preferences(db, user, resume.get_document()))
     saved = {j for j, in db.query(SavedJob.job_id).filter(SavedJob.user_id == user.id)}
     for j in out["jobs"]:
         j["saved"] = j["id"] in saved
     return out
+
+
+@router.get("/countries")
+def countries(user: User = Depends(get_current_user)):
+    """Countries a preference can name (Q7.3)."""
+    return [{"code": c, "name": n} for c, n in sorted(geo.COUNTRIES.items(), key=lambda x: x[1])]
 
 
 @router.get("/saved")

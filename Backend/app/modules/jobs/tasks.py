@@ -11,6 +11,7 @@ from app.ai import embeddings
 from app.core.logging import get_logger
 from app.database.session import SessionLocal
 from app.models import Job, JobSourceRun, Resume, UserSettings
+from app.modules.jobs.geo import countries_of
 from app.modules.jobs import sources
 from app.modules.notifications.service import notify
 from app.modules.resumes.score import job_skills
@@ -55,6 +56,7 @@ def store(db, rows: List[dict]) -> int:
             for k, v in r.items():
                 setattr(job, k, v)
             job.dedupe_key, job.last_seen_at, job.is_active = key, now, True
+            job.countries = sorted(countries_of(r["location"], r["remote"]))
             if changed:
                 job.skills_required = [s["name"] for s in job_skills(f"{r['title']}\n{r['description']}") if not s["soft"]][:40]
                 job.vector = None

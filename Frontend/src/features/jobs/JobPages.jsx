@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bookmark, ExternalLink, Search } from 'lucide-react';
-import { applications, errorText, jobs } from '../../services/api';
+import { applications, errorText, jobs, users } from '../../services/api';
 import { Badge, Button, Card, Empty, ErrorNotice, Field, Notice, Page, Query, dateTime, safeHref, scoreTone } from '../../components/ui';
 import { useResumes } from '../resumes/hooks';
 
@@ -29,19 +29,24 @@ const JobCard = ({ job, children }) => (
 
 export const JobSearch = () => {
   const [params, setParams] = useSearchParams();
-  const now = { q: params.get('q') || '', location: params.get('location') || '', remote: params.get('remote') || '', days: params.get('days') || '', job_type: params.get('job_type') || '', sort: params.get('sort') || 'relevance' };
+  // the country defaults to the one in the person's job preferences (Q7.3); "any" turns it off
+  const settings = useQuery({ queryKey: ['settings'], queryFn: users.settings });
+  const countries = useQuery({ queryKey: ['countries'], queryFn: jobs.countries, staleTime: Infinity });
+  const mine = settings.data?.job_preferences?.country || '';
+  const now = { q: params.get('q') || '', location: params.get('location') || '', remote: params.get('remote') || '', days: params.get('days') || '', job_type: params.get('job_type') || '', sort: params.get('sort') || 'relevance', country: params.get('country') || mine || 'any' };
   const page = Number(params.get('page')) || 1;
-  const query = useQuery({ queryKey: ['jobs', now, page], placeholderData: (p) => p, queryFn: () => jobs.search({ ...now, remote: now.remote || undefined, days: now.days || undefined, page }) });
+  const query = useQuery({ queryKey: ['jobs', now, page], enabled: !settings.isPending, placeholderData: (p) => p, queryFn: () => jobs.search({ ...now, country: now.country === 'any' ? undefined : now.country, remote: now.remote || undefined, days: now.days || undefined, page }) });
   const go = (next) => setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v)));
   return (
     <Page title="Job search" subtitle={query.data?.updated_at ? `Real openings from public job boards. Last updated ${dateTime(query.data.updated_at)}.` : undefined}>
-      <Card as="form" role="search" aria-label="Job filters" key={params.toString()} onSubmit={(e) => { e.preventDefault(); go(Object.fromEntries(new FormData(e.currentTarget))); }} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-6">
+      <Card as="form" role="search" aria-label="Job filters" key={params.toString()} onSubmit={(e) => { e.preventDefault(); go(Object.fromEntries(new FormData(e.currentTarget))); }} className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-7">
         <Field label="Title, skill or company" className="lg:col-span-2"><input name="q" defaultValue={now.q} maxLength={200} /></Field>
-        <Field label="Location"><input name="location" defaultValue={now.location} maxLength={100} /></Field>
+        <Field label="Country" hint={now.country !== 'any' ? 'Includes remote jobs open to anyone.' : undefined}><select name="country" defaultValue={now.country}><option value="any">Any country</option>{(countries.data || []).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select></Field>
+        <Field label="City or region"><input name="location" defaultValue={now.location} maxLength={100} /></Field>
         <Field label="Workplace"><select name="remote" defaultValue={now.remote}><option value="">Any</option><option value="true">Remote</option><option value="false">On site</option></select></Field>
         <Field label="Posted"><select name="days" defaultValue={now.days}><option value="">Any time</option><option value="7">Last 7 days</option><option value="30">Last 30 days</option></select></Field>
         <Field label="Sort by"><select name="sort" defaultValue={now.sort}><option value="relevance">Relevance</option><option value="date">Newest</option></select></Field>
-        <Button type="submit" icon={Search} className="lg:col-start-6">Search</Button>
+        <Button type="submit" icon={Search} className="lg:col-start-7">Search</Button>
       </Card>
       <Query query={query}>{(d) => (
         <>
@@ -95,6 +100,8 @@ export const Recommended = () => {
           <Query query={query} label="Comparing jobs…">{(d) => (
             <>
               {d.status !== 'ok' && <Notice tone="warning">{d.reason}</Notice>}
+              {d.notice && <Notice tone="info">{d.notice}</Notice>}
+              {d.filters && <p className="text-sm text-slate-200">{[d.filters.country_name ? `Jobs in ${d.filters.country_name}${d.filters.include_remote ? ' and remote jobs open to anyone' : ''}` : 'Jobs in every country', d.filters.city && `${d.filters.city} first`, d.filters.level && `${d.filters.level} level`].filter(Boolean).join(' · ')}. <Link to="/app/settings" className="text-blue-300 underline">Change</Link></p>}
               {!d.jobs.length && d.status !== 'unavailable' && <Empty icon={Search} title="No matching jobs yet" action={<Button to="/app/jobs">Search all jobs</Button>}>Add more skills to your resume, or check again after the next update.</Empty>}
               <ul className="grid gap-4 lg:grid-cols-2">{d.jobs.map((j) => (
                 <JobCard key={j.id} job={j}>

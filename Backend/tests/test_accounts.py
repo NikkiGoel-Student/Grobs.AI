@@ -94,7 +94,10 @@ class TestAccount:
         assert user.get("/api/auth/me").status_code == 401
 
     def test_settings(self, user):
-        assert user.put("/api/users/me/settings", json={"job_alerts": False}).json() == {"email_notifications": True, "job_alerts": False}
+        out = user.put("/api/users/me/settings", json={"job_alerts": False}).json()
+        prefs = out.pop("job_preferences")
+        assert out == {"email_notifications": True, "job_alerts": False, "job_country": "", "job_city": "", "include_remote": True}
+        assert prefs["country"] == "" and prefs["include_remote"] is True          # no resume yet: nothing inferred
 
     def test_dashboard_and_analytics_have_no_invented_numbers(self, user):
         d = user.get("/api/users/me/dashboard").json()

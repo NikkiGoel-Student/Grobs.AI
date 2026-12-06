@@ -35,6 +35,17 @@ class Profile(BaseModel):
 class Settings(BaseModel):
     email_notifications: Optional[bool] = None
     job_alerts: Optional[bool] = None
+    job_country: Optional[str] = Field(None, max_length=2)       # "" = take it from my resume
+    job_city: Optional[str] = Field(None, max_length=100)
+    include_remote: Optional[bool] = None
+
+    @field_validator("job_country")
+    @classmethod
+    def known_country(cls, v):
+        from app.modules.jobs.geo import COUNTRIES
+        if v and v.upper() not in COUNTRIES:
+            raise ValueError("Choose a country from the list")
+        return v.upper() if v else v
 
 
 def _profile(u: User) -> dict:
@@ -79,16 +90,23 @@ def dashboard(user: User = Depends(get_current_user), db: Session = Depends(get_
             "latest_applications": [{"id": a.id, "job_title": a.job_title, "company": a.company, "status": a.status, "applied_date": a.applied_date} for a in apps[:5]]}
 
 
+def _settings_out(db: Session, user: User, s: UserSettings) -> dict:
+    from app.modules.jobs.service import preferences
+    latest = db.query(Resume).filter(Resume.user_id == user.id).order_by(Resume.updated_at.desc()).first()
+    prefs = preferences(db, user, latest.get_document() if latest else None)
+    return {"email_notifications": s.email_notifications, "job_alerts": s.job_alerts, "job_country": s.job_country or "", "job_city": s.job_city or "",
+            "include_remote": s.include_remote, "job_preferences": prefs}
+
+
 @router.get("/me/settings")
 def get_settings(user: User = Depends(get_current_user), db: Session = Depends(get_db)):
-    s = _settings(db, user)
-    return {"email_notifications": s.email_notifications, "job_alerts": s.job_alerts}
+    return _settings_out(db, user, _settings(db, user))
 
 
 @router.put("/me/settings")
 def put_settings(body: Settings, user: User = Depends(get_current_user), db: Session = Depends(get_db)):
     s = _settings(db, user)
     for k, v in body.model_dump(exclude_unset=True, exclude_none=True).items():
-        setattr(s, k, v)
+        setattr(s, k, (v.strip() or None) if isinstance(v, str) else v)
     db.commit()
-    return {"email_notifications": s.email_notifications, "job_alerts": s.job_alerts}
+    return _settings_out(db, user, s)
