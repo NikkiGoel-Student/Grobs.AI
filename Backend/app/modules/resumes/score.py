@@ -44,13 +44,15 @@ PRONOUN = re.compile(r"\b(?:I|me|my|mine|myself|we|our|us)\b(?!\.)")
 NUMBER = re.compile(r"\d|\b(?:two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|dozen|hundred|thousand|million|half|double|twice)\b", re.I)
 
 
-def _bullets(doc: ResumeDocument):
+def _bullets(doc: ResumeDocument, with_ongoing: bool = False):
+    """(path, text, entry name[, entry is ongoing]) for every work and project bullet."""
     for i, w in enumerate(doc.work):
         for j, b in enumerate(w.bullets):
-            yield f"work.{i}.bullets.{j}", b, w.position or w.company
+            yield (f"work.{i}.bullets.{j}", b, w.position or w.company) + ((w.current,) if with_ongoing else ())
     for i, p in enumerate(doc.projects):
+        ongoing = bool(re.fullmatch(r"in progress|ongoing|current", p.status.strip(), re.I))
         for j, b in enumerate(p.bullets):
-            yield f"projects.{i}.bullets.{j}", b, p.name
+            yield (f"projects.{i}.bullets.{j}", b, p.name) + ((ongoing,) if with_ongoing else ())
 
 
 def _is_content(b: str) -> bool:
@@ -58,9 +60,23 @@ def _is_content(b: str) -> bool:
     return len(b.split()) >= 4 and not re.match(r"^(?:git ?hub|link|demo|live|url)\s*:", b, re.I)
 
 
-def _starts_strong(b: str) -> bool:
+# roots of the strong verbs: "developed" -> develop, "created" -> create, "built" -> build
+_ROOTS = {v[:-3] + "y" if v.endswith("ied") else v[:-2] if v.endswith("ed") else v for v in STRONG}     | {v[:-1] for v in STRONG if v.endswith("ed")} | {"build", "lead", "write", "run", "grow", "drive", "teach", "sell", "win", "cut"}
+
+
+def _gerund_of_strong(first: str) -> bool:
+    if not first.endswith("ing") or len(first) < 6:
+        return False
+    base = first[:-3]
+    return bool({base, base + "e", base[:-1] if len(base) > 2 and base[-1] == base[-2] else base} & _ROOTS)
+
+
+def _starts_strong(b: str, ongoing: bool = False) -> bool:
+    """Past-tense action verb; in a current job or an in-progress project also "Developing …" (Q7.11)."""
     first = re.sub(r"[^a-z-]", "", b.split()[0].lower()) if b.split() else ""
-    return first in STRONG or (first.endswith("ed") and len(first) > 4 and not any(b.lower().startswith(w) for w in WEAK))
+    if any(b.lower().startswith(w) for w in WEAK):
+        return first in STRONG
+    return first in STRONG or (first.endswith("ed") and len(first) > 4) or (ongoing and _gerund_of_strong(first))
 
 
 def _share(n: int, total: int, points: int, full_at: float) -> int:
@@ -92,12 +108,13 @@ def ats_score(doc: ResumeDocument) -> Dict[str, Any]:
     add("sections", "Standard sections", 20 - 5 * len(absent), 20, "Summary, experience, education and skills are all there." if not absent else
         "Missing or too short: " + ", ".join(absent) + ".", "Add these sections; recruiters and software look for them by name.")
 
-    bullets = [t for _, t, _ in _bullets(doc) if _is_content(t)]
+    found = [(t, ongoing) for _, t, _, ongoing in _bullets(doc, with_ongoing=True) if _is_content(t)]
+    bullets = [t for t, _ in found]
     n = len(bullets)
     quant = sum(bool(NUMBER.search(t)) for t in bullets)
     add("quantified", "Measurable results", _share(quant, n, 20, 0.6), 20, f"{quant} of {n} bullets contain a number." if n else "There are no bullets to judge yet.",
         "Add a number (how many, how much, how fast) to bullets where you know it. Full points at 60%.")
-    strong = sum(_starts_strong(t) for t in bullets)
+    strong = sum(_starts_strong(t, ongoing) for t, ongoing in found)
     add("verbs", "Action verbs", _share(strong, n, 10, 0.8), 10, f"{strong} of {n} bullets start with an action verb." if n else "There are no bullets to judge yet.",
         "Start bullets with what you did: Built, Led, Reduced… Full points at 80%.")
 
@@ -142,7 +159,7 @@ def suggestions(doc: ResumeDocument) -> List[Dict[str, Any]]:
         out.append({"id": f"{rule}:{path}", "rule": rule, "path": path, "text": text, "where": where, "message": message,
                     "options": list(dict.fromkeys(o for o in options if o != text)), "severity": severity})
 
-    for path, text, where in _bullets(doc):
+    for path, text, where, ongoing in _bullets(doc, with_ongoing=True):
         if not _is_content(text):
             continue
         low = text.lower()
@@ -151,7 +168,7 @@ def suggestions(doc: ResumeDocument) -> List[Dict[str, Any]]:
             rest = text[len(weak):].strip()
             opts = [] if weak in ("did", "made", "got", "used", "handled", "helped", "duties included", "duties include") and not rest else [f"{v} {_keep_gerund(v, weak, rest)}" for v in WEAK[weak]]
             add("weak_verb", path, text, f"“{text[:len(weak)]}” hides what you did. Start with an action verb.", where, opts)
-        elif not _starts_strong(text) and not PRONOUN.match(text):
+        elif not _starts_strong(text, ongoing) and not PRONOUN.match(text):
             add("no_verb", path, text, "Start with an action verb that says what you did.", where)
         if not NUMBER.search(text):
             add("no_number", path, text, "Add a result if you know one: how many, how much, how fast, how often?", where)

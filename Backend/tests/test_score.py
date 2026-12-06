@@ -81,3 +81,21 @@ def test_taxonomy_finds_aliases_and_avoids_english_words():
 def test_job_skills_optional_section():
     skills = {s["name"]: s["required"] for s in job_skills("Requirements:\nPython and SQL\nNice to have:\nDocker\nKubernetes")}
     assert skills["Python"] and not skills["Docker"] and not skills["Kubernetes"]
+
+
+def _verbs(doc):
+    return next(i for i in ats_score(doc)["items"] if i["key"] == "verbs")
+
+
+def test_ongoing_work_may_start_with_an_ing_verb():
+    # Q7.11: "Developing an AI platform…" in an In Progress project was counted as having no action verb
+    bullets = ["Developing an AI platform that matches resumes with jobs", "Designing the database schema for the import",
+               "Implementing a scoring rubric with clear reasons", "Working on parsing large data files every week"]
+    ongoing = ResumeDocument(projects=[{"name": "Grobs", "status": "In Progress", "bullets": bullets}])
+    finished = ResumeDocument(projects=[{"name": "Grobs", "status": "Completed", "bullets": bullets}])
+    assert _verbs(ongoing)["reason"].startswith("3 of 4")        # "Working on" is still weak
+    assert _verbs(finished)["reason"].startswith("0 of 4")
+    flagged = {s["text"] for s in suggestions(ongoing) if s["rule"] in ("no_verb", "weak_verb")}
+    assert flagged == {"Working on parsing large data files every week"}
+    current = ResumeDocument(work=[{"position": "Analyst", "company": "Acme", "start": "2024-01", "current": True, "bullets": bullets[:2]}])
+    assert _verbs(current)["reason"].startswith("2 of 2")
