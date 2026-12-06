@@ -65,6 +65,8 @@ async def lifespan(app: FastAPI):
     from app import ai
     if ai.available():
         ai.gateway()        # import the SDK (seconds) once here, never inside a request (Q7.2)
+    from app.ai import embeddings
+    embeddings.warm_in_background()     # first match/search would otherwise wait ~4 s for the model (Q7.13)
     yield
     engine.dispose()
 
