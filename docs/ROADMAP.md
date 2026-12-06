@@ -269,9 +269,13 @@ Do not put the resume or its owner's details in the repo or in notes (the repo i
   (sub-titles were expected as bullets); eval scores v2 fields where a record states them. Tests `test_parse_entries.py` (3);
   314 passed. Eval 99.5% on 34 files (w01/w09 projects 1.00; w01 work 0.98 → 1.00; education 0.86 on w01/w09 = school
   location, expected by Q7.9). Live: real resume → job link, both sub-titles and statuses as fields, no link/sub-title bullets.
-- [ ] **Q7.7 · Skills with parentheses (S)** — "Tool (A, B, C)" stays one skill "Tool" with the detail kept as
+- [x] **Q7.7 · Skills with parentheses (S)** — "Tool (A, B, C)" stays one skill "Tool" with the detail kept as
   written; known skills inside parentheses ("Advanced Excel (Pivot Tables, VLOOKUP)") are still found.
   *Accept:* golden cases for both shapes; no generic words ("Database", "Storage") become skills.
+  — done 2026-12-06: brackets split only when they hold known skills; otherwise one skill as written. `canonical()` reads
+  "Tool (…)" as Tool, so matching still counts it as listed. Tests `test_brackets_split_only_into_real_skills`,
+  `test_a_tool_with_its_features_still_counts_as_that_skill` (fails without the fix); 317 passed; eval w09 skills 0.83 → 1.00,
+  no other file changed. Live: "Supabase (Database, Authentication, Storage)" is one skill; Excel's pivot tables/VLOOKUP still split.
 - [ ] **Q7.8 · Certificates and awards (S)** — strip a leading "Label:" prefix; take issuer and year from
   "(Issuer, 2025)". *Accept:* golden cases; issuer and date filled.
 - [x] **Q7.9 · Education location (S)** — the right-aligned place next to the institution goes to
