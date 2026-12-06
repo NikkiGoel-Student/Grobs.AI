@@ -242,12 +242,19 @@ Do not put the resume or its owner's details in the repo or in notes (the repo i
   the API imports the SDK at startup when AI is on. Tests `test_ai_routes_answer_unavailable_without_importing_the_sdk`
   (rewrite, interview feedback, chat; SDK import made impossible), `test_the_gateway_checks_availability_before_importing`; 305 passed.
   Live: rewrite 11,231 ms → 21 ms (then 11–12 ms), chat 13 ms.
-- [ ] **Q7.3 · Job preferences: country, city, remote, seniority (M)** — the user can set them in Settings
+- [x] **Q7.3 · Job preferences: country, city, remote, seniority (M)** — the user can set them in Settings
   (pre-filled from the resume when present); recommendations filter by country/remote and down-rank levels
   that do not fit (a student was shown "Senior" roles in France/Netherlands while 311 Indian listings exist).
   Search gets a "my country" default. Needs a migration (user settings).
   *Accept:* tests for filter + level rule; with country = India the top 20 recommendations for the test resume
   are all India or remote, none "Senior/Lead/Principal".
+  *Done 2026-12-06:* jobs get `countries` from their location text (`jobs/geo.py`, word lists; ~90% of 8,616 live
+  listings resolve; open-to-anyone remote = `*`), migration `0004_job_prefs` backfills them. Settings: country
+  (automatic = from the resume), preferred city (+5 and tie-break), include remote. Level from the profile, else years
+  on the resume; juniors never see senior/manager titles, seniors never internships. No listings in the country →
+  all countries with a notice. Search has a country filter defaulting to the user's. Evidence:
+  `tests/test_job_preferences.py` (17 tests); live, resume 6 → country IN (from resume), level junior, 20 of 20
+  recommendations in India or open-remote, 0 senior, 608 ms.
 - [ ] **Q7.4 · More job sources for the users we have (M)** — measure listings per country; add public sources
   (or Adzuna `in` with a key) until the target countries have ≥ 500 fresh listings each.
   *Accept:* admin "job sources" shows the count per country; ingestion runs on schedule without errors.
@@ -392,3 +399,4 @@ Findings outside the current task go here as one line (`date · finding · sugge
 - 2026-12-04 · Tesseract is not installed on the dev machine, so scanned PDFs fail there with a clear message (works in the Docker image) · R1.2
 - 2026-12-06 · On Windows, killing the `uvicorn --reload` parent leaves its server child alive and still accepting on the shared port, so a restarted API can answer with old code; stop every `spawn_main` child too (add to RUNBOOK) · Q7.14
 - 2026-12-06 · The 4-process API from the P6.2 load test (port 8010) was still running two days later; stopped · none
+- 2026-12-06 · Recommendation ranking: for a data-analyst resume the top 4 (all open-remote) were not data roles (e.g. a legal operations job); the title weight (10%) is too small next to skills/text · J3.4

@@ -2,8 +2,8 @@
 from datetime import datetime
 
 from pgvector.sqlalchemy import Vector
-from sqlalchemy.dialects.postgresql import TSVECTOR
-from sqlalchemy import JSON, Boolean, Computed, Column, DateTime, Float, ForeignKey, Integer, String, Text
+from sqlalchemy.dialects.postgresql import ARRAY, TSVECTOR
+from sqlalchemy import JSON, Boolean, Computed, Column, DateTime, Float, ForeignKey, Index, Integer, String, Text
 from sqlalchemy.orm import relationship
 
 from app.database.session import Base
@@ -12,6 +12,7 @@ from app.database.session import Base
 class Job(Base):
     """A listing from a public job board. Never created from invented data."""
     __tablename__ = "jobs"
+    __table_args__ = (Index("ix_jobs_countries", "countries", postgresql_using="gin"),)
 
     id = Column(Integer, primary_key=True, index=True)
     title = Column(String, nullable=False, index=True)
@@ -22,6 +23,7 @@ class Job(Base):
     skills_required = Column(JSON, nullable=True)      # canonical skills found in the description
     salary_range = Column(String, nullable=True)
     remote = Column(Boolean, default=False)
+    countries = Column(ARRAY(String(2)), nullable=True)   # ISO codes from the location; ["*"] = remote, anyone (Q7.3)
     job_link = Column(String, nullable=True, unique=True, index=True)
     dedupe_key = Column(String, nullable=True, index=True)
     posted_date = Column(String, nullable=True)

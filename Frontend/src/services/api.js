@@ -117,6 +117,7 @@ export const jobs = {
   search: (p) => get('/api/jobs/search', p),
   get: (id) => get(`/api/jobs/${id}`),
   recommended: (resume_id) => get('/api/jobs/recommendations', { resume_id, limit: 30 }),
+  countries: () => get('/api/jobs/countries'),
   saved: () => get('/api/jobs/saved'),
   save: (id) => post(`/api/jobs/${id}/save`),
   unsave: (id) => del(`/api/jobs/${id}/save`),

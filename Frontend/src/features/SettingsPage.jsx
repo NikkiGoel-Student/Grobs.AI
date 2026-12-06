@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useAuth } from '../context/AuthContext';
-import { auth, session, users } from '../services/api';
+import { auth, jobs, session, users } from '../services/api';
 import { Button, Card, ErrorNotice, Field, Modal, Notice, Page, Query } from '../components/ui';
 
 const FIELDS = [['full_name', 'Full name'], ['title', 'Job title'], ['phone', 'Phone'], ['location', 'Location'], ['linkedin_url', 'LinkedIn'], ['website', 'Website']];
@@ -50,6 +50,39 @@ const Preferences = () => {
   );
 };
 
+const SOURCE = { resume: 'from your resume', settings: 'your choice', profile: 'from your profile' };
+
+/** Where to look for jobs (Q7.3). Empty country = the one named in the latest resume. */
+const JobPreferences = ({ s, save }) => {
+  const countries = useQuery({ queryKey: ['countries'], queryFn: jobs.countries, staleTime: Infinity });
+  const { register, handleSubmit, formState: { isDirty }, reset } = useForm({ defaultValues: { job_country: s.job_country, job_city: s.job_city, include_remote: s.include_remote } });
+  const p = s.job_preferences || {};
+  return (
+    <Card as="form" aria-label="Job preferences" onSubmit={handleSubmit((v) => save.mutate(v, { onSuccess: (d) => reset({ job_country: d.job_country, job_city: d.job_city, include_remote: d.include_remote }) }))} className="space-y-4">
+      <h2 className="text-lg font-semibold text-white">Job preferences</h2>
+      <p className="text-sm text-slate-200">
+        Recommendations show jobs in {p.country_name || 'any country'}{p.country && ` (${SOURCE[p.country_source] || p.country_source})`}{p.include_remote && p.country ? ' and remote jobs open to anyone' : ''}.
+        {p.level && ` Level: ${p.level} (${SOURCE[p.level_source] || p.level_source}).`}
+      </p>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Country" hint="Leave on automatic to use the country named in your resume.">
+          <select {...register('job_country')}><option value="">Automatic</option>{(countries.data || []).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}</select>
+        </Field>
+        <Field label="Preferred city" hint="Jobs in this city are listed first."><input maxLength={100} {...register('job_city')} /></Field>
+      </div>
+      <label className="flex items-center gap-3 text-slate-100"><input type="checkbox" className="h-4 w-4 accent-blue-500" {...register('include_remote')} />Include remote jobs open to any country</label>
+      <div className="flex items-center gap-3"><Button type="submit" disabled={!isDirty} loading={save.isPending}>Save job preferences</Button>{save.isSuccess && !isDirty && <span role="status" className="text-sm text-emerald-200">Saved</span>}</div>
+    </Card>
+  );
+};
+
+const JobSettings = () => {
+  const client = useQueryClient();
+  const query = useQuery({ queryKey: ['settings'], queryFn: users.settings });
+  const save = useMutation({ mutationFn: users.saveSettings, onSuccess: (d) => { client.setQueryData(['settings'], d); client.invalidateQueries({ queryKey: ['recommended'] }); } });
+  return <><ErrorNotice error={save.error} /><Query query={query}>{(s) => <JobPreferences s={s} save={save} />}</Query></>;
+};
+
 const Password = () => {
   const schema = z.object({ old: z.string().min(1, 'Enter your current password'), next: z.string().min(8, 'Use at least 8 characters').refine((v) => new TextEncoder().encode(v).length <= 72, 'Use at most 72 characters'), again: z.string() }).refine((v) => v.next === v.again, { path: ['again'], message: 'The passwords do not match' });
   const { register, handleSubmit, formState: { errors }, reset } = useForm({ resolver: zodResolver(schema) });
@@ -74,6 +107,6 @@ const Danger = () => {
 
 const SettingsPage = () => {
   const profile = useQuery({ queryKey: ['profile'], queryFn: users.profile });
-  return <Page title="Profile & settings"><div className="space-y-6"><Query query={profile}>{(d) => <Profile data={d} />}</Query><div className="grid gap-6 lg:grid-cols-2"><Preferences /><Password /></div><Danger /></div></Page>;
+  return <Page title="Profile & settings"><div className="space-y-6"><Query query={profile}>{(d) => <Profile data={d} />}</Query><JobSettings /><div className="grid gap-6 lg:grid-cols-2"><Preferences /><Password /></div><Danger /></div></Page>;
 };
 export default SettingsPage;

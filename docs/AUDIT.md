@@ -16,7 +16,7 @@ Environment at baseline: no `.env` (no LLM key), no Redis, SQLite, 0 jobs in the
 | A6 | ATS score | 40% | 90% | Fixed rubric, points + reason per item, no keyword part without a job; ongoing work may start with "Developing …" | R2.1, Q7.11 |
 | A7 | ATS check vs job description | 45% | 90% | Matched/missing skills, required vs optional, no re-upload (test); first match after a restart 168 ms (model warmed at start) | R2.2, Q7.13 |
 | A8 | Optimization (general / JD) | 10% | 85% | Rule-based suggestions with accept/edit/dismiss; tailoring reorders and adds only skills the user ticks | R2.3, R2.4 |
-| A9 | Job search / recommendations | 5% | 85% | 7,796 real listings from 34 public boards (dev); hybrid FTS + vector search; recommendations with reasons. Search p95 297 ms (repeated phrases cached), ~350 ms for first-time phrases on this laptop | J3.1–J3.4 |
+| A9 | Job search / recommendations | 5% | 90% | 7,796 real listings from 34 public boards (dev); hybrid FTS + vector search; recommendations with reasons, limited to the person's country (+ open remote) and level, settable in Settings; search filters by country. Search p95 297 ms (repeated phrases cached), ~350 ms for first-time phrases on this laptop. Ranking still favours skill overlap over role fit | J3.1–J3.4, Q7.3 |
 | A10 | Saved jobs | 10% | 90% | Save/unsave, list, e2e journey | J3 |
 | A11 | Application tracker | 75% | 90% | CRUD with validation, status filter, follow-up reminders | J3.4, P5.3 |
 | A12 | Practice questions | 60% | 90% | 325 hand-written questions with outlines; picked by role, level and skills, with the reason shown; questions of the target role come before skill matches from other roles (real-resume test 2026-12-06) | I4.1, Q7.1 |

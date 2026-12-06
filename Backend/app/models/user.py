@@ -122,6 +122,11 @@ class UserSettings(Base):
     weekly_digest = Column(Boolean, default=True)
     marketing_emails = Column(Boolean, default=False)
     
+    # Job preferences (Q7.3): empty country = taken from the latest resume
+    job_country = Column(String(2), nullable=True)
+    job_city = Column(String(100), nullable=True)
+    include_remote = Column(Boolean, default=True, server_default="true", nullable=False)
+
     # UI preferences (stored server-side for consistency)
     dark_mode = Column(Boolean, default=True)
     theme = Column(String, default="dark")
