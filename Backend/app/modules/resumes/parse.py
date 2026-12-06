@@ -11,6 +11,7 @@ from typing import Dict, List, Optional, Tuple
 
 import phonenumbers
 
+from app.modules.resumes import taxonomy
 from app.modules.resumes.extract import Extracted, Line
 from app.modules.resumes.schema import (
     Award, Basics, Certificate, Education, Extra, Language, Link, Project, ResumeDocument, Skill, Work,
@@ -663,7 +664,10 @@ def _skills(out: ResumeDocument, lines: List[Line]) -> None:
             continue
         for item in split_list(t):
             b = re.match(r"^(.*?)\s*\(([^()]*[,;/][^()]*)\)$", item)
-            names = [b.group(1), *split_list(b.group(2))] if b else [item]
+            inner = split_list(b.group(2)) if b else []
+            # "Excel (Pivot Tables, VLOOKUP)" lists skills; "Supabase (Database, Authentication, Storage)" lists features
+            # of one tool and stays one skill, as written (Q7.7)
+            names = [b.group(1), *inner] if b and any(taxonomy.category(taxonomy.canonical(x)) for x in inner) else [item]
             for name in names:
                 name = re.sub(r"^and\s+", "", name.strip())
                 if not name or len(name) > 80 or len(name.split()) > 8 or name.lower() in seen:

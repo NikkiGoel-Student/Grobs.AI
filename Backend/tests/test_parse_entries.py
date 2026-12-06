@@ -47,3 +47,20 @@ def test_same_template_other_person(w01):
 def test_school_location_is_kept(w09, w01):
     assert (w09.education[0].institution, w09.education[0].location) == ("Amity University, Noida", "Noida, Uttar Pradesh")
     assert (w01.education[0].institution, w01.education[0].location) == ("Chitkara University", "Rajpura, Punjab")
+
+
+# Q7.7 · "Tool (A, B, C)"
+def test_brackets_split_only_into_real_skills(w09):
+    names = [s.name for s in w09.skills]
+    assert "Firebase (Firestore, Authentication, Hosting)" in names
+    assert not {"Authentication", "Hosting", "Firestore", "Database", "Storage"} & set(names)
+    assert {"Advanced Excel", "Pivot Tables", "VLOOKUP"} <= set(names)
+
+
+def test_a_tool_with_its_features_still_counts_as_that_skill(w09):
+    from app.modules.resumes import taxonomy
+    from app.modules.resumes.score import job_match
+    assert taxonomy.canonical("Supabase (Database, Authentication, Storage)") == "Supabase"
+    assert taxonomy.canonical("Something Unknown (A, B)") == "Something Unknown (A, B)"
+    out = job_match(w09, "Data analyst. We use Firebase, SQL, Python, Tableau and PostgreSQL every day.", similarity=0.5)
+    assert {m["name"]: m["listed"] for m in out["matched"]}.get("Firebase") is True

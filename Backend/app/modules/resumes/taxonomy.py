@@ -96,7 +96,12 @@ def _table():
 def canonical(name: str) -> str:
     """Canonical spelling of a single skill; unknown skills come back unchanged."""
     key = re.sub(r"\s+", " ", name).strip()
-    return _table()[1].get(key.lower(), key)
+    lookup = _table()[1]
+    if key.lower() in lookup:
+        return lookup[key.lower()]
+    # "Supabase (Database, Authentication, Storage)" is Supabase (Q7.7)
+    m = re.match(r"^(.+?)\s*\([^()]*\)$", key)
+    return lookup.get(m.group(1).lower(), key) if m else key
 
 
 def category(name: str) -> str:
