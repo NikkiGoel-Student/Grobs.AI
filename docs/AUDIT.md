@@ -19,7 +19,7 @@ Environment at baseline: no `.env` (no LLM key), no Redis, SQLite, 0 jobs in the
 | A9 | Job search / recommendations | 5% | 85% | 7,796 real listings from 34 public boards (dev); hybrid FTS + vector search; recommendations with reasons. Search p95 297 ms (repeated phrases cached), ~350 ms for first-time phrases on this laptop | J3.1–J3.4 |
 | A10 | Saved jobs | 10% | 90% | Save/unsave, list, e2e journey | J3 |
 | A11 | Application tracker | 75% | 90% | CRUD with validation, status filter, follow-up reminders | J3.4, P5.3 |
-| A12 | Practice questions | 60% | 85% | 325 hand-written questions with outlines; picked by role, level and skills, with the reason shown | I4.1 |
+| A12 | Practice questions | 60% | 90% | 325 hand-written questions with outlines; picked by role, level and skills, with the reason shown; questions of the target role come before skill matches from other roles (real-resume test 2026-12-06) | I4.1, Q7.1 |
 | A13 | Mock interview | 25% | 85% | Timer, dictation, attempts, coverage of outline, self-review checklist, sessions; no score without AI | I4.2, I4.3 |
 | A14 | AI career chat | 5% | built, not live | Streams through the gateway; hidden until a key is set; not verified against the live API (no key) | AI.5 |
 | A15 | Auth | 75% | 95% | Reset + verification pages, token invalidation on password change, case-insensitive email, account deletion | P5.1 |
