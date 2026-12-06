@@ -274,8 +274,10 @@ Do not put the resume or its owner's details in the repo or in notes (the repo i
   *Accept:* golden cases for both shapes; no generic words ("Database", "Storage") become skills.
 - [ ] **Q7.8 · Certificates and awards (S)** — strip a leading "Label:" prefix; take issuer and year from
   "(Issuer, 2025)". *Accept:* golden cases; issuer and date filled.
-- [ ] **Q7.9 · Education location (S)** — the right-aligned place next to the institution goes to
+- [x] **Q7.9 · Education location (S)** — the right-aligned place next to the institution goes to
   `Education.location`. *Accept:* golden case.
+  — done 2026-12-06: a location part in an education entry is kept (was dropped). Test `test_school_location_is_kept`
+  (w09, w01); 315 passed; eval 99.6% (education 1.00 on w01/w09, no other file changed). Live: real resume → "Sonepat, Haryana".
 - [ ] **Q7.10 · Real resumes in the golden set (M, human supplies files)** — at least 20 real resumes, anonymised
   (names, contacts, employers replaced), with written consent; mix of LaTeX, Word, Canva, two-column, scanned.
   *Accept:* `python -m eval.parse_eval` reports synthetic and real sets separately; AUDIT A2 uses the real number.

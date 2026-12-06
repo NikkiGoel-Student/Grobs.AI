@@ -41,3 +41,9 @@ def test_same_template_other_person(w01):
     assert (p["PlantDoc – Leaf Disease Detector"].description, p["PlantDoc – Leaf Disease Detector"].status) == ("Computer Vision App", "Completed")
     assert (p["Split Fare"].description, p["Split Fare"].status) == ("Mobile Application", "In Progress")
     assert p["Split Fare"].bullets == ["Splits cab fares between friends by distance."]
+
+
+# Q7.9 · the place on the right of the school line
+def test_school_location_is_kept(w09, w01):
+    assert (w09.education[0].institution, w09.education[0].location) == ("Amity University, Noida", "Noida, Uttar Pradesh")
+    assert (w01.education[0].institution, w01.education[0].location) == ("Chitkara University", "Rajpura, Punjab")
