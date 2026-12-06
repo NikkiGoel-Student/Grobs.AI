@@ -6,8 +6,11 @@ WeasyPrint runs in-process where Pango is installed (the Docker image). On machi
 (Windows development) PDF_RENDER_URL points to the small WeasyPrint container in
 docker-compose.dev.yml. There is no other PDF path.
 """
+import hashlib
+from collections import OrderedDict
 from functools import lru_cache
 from pathlib import Path
+from typing import Optional, Tuple
 
 import httpx
 from jinja2 import Environment, FileSystemLoader, select_autoescape
@@ -62,9 +65,67 @@ def skill_groups(doc: ResumeDocument):
     return list(groups.items())
 
 
-def to_html(doc: ResumeDocument, template: str = "classic") -> str:
+def to_html(doc: ResumeDocument, template: str = "classic", density: int = 0) -> str:
     name = template if template in TEMPLATES else "classic"
-    return _env().get_template("resume.html").render(doc=doc, b=doc.basics, skills=skill_groups(doc), style=name)
+    return _env().get_template("resume.html").render(doc=doc, b=doc.basics, skills=skill_groups(doc), style=name, density=density)
+
+
+# ---------------------------------------------------------------- fit to page (Q7.12)
+DENSITIES = (1, 2)
+# html of the normal layout (sha256) -> density that removes a nearly empty last page. Keyed by content, so a value
+# never goes stale; small and per process (it is recomputed after a restart).
+_FIT: "OrderedDict[str, int]" = OrderedDict()
+
+
+def page_count(pdf: bytes) -> Optional[int]:
+    try:
+        import pypdfium2
+        return len(pypdfium2.PdfDocument(pdf))
+    except Exception:
+        return None
+
+
+def _remember(key: str, density: int) -> None:
+    _FIT[key] = density
+    _FIT.move_to_end(key)
+    while len(_FIT) > 2048:
+        _FIT.popitem(last=False)
+
+
+def fitted(doc: ResumeDocument, template: str = "classic") -> Tuple[str, bytes]:
+    """
+    (html, pdf) where a resume that spills onto one more page is set tighter if that removes the page.
+    Raises RenderUnavailable like to_pdf. The preview uses the same choice (fitted_html).
+    """
+    base = to_html(doc, template)
+    key = hashlib.sha256(base.encode()).hexdigest()
+    known = _FIT.get(key)
+    if known is not None:
+        html = to_html(doc, template, known) if known else base
+        return html, to_pdf(html)
+    pdf = to_pdf(base)
+    pages = page_count(pdf)
+    if pages and pages > 1:
+        for density in DENSITIES:
+            html = to_html(doc, template, density)
+            tight = to_pdf(html)
+            if (page_count(tight) or pages) < pages:
+                _remember(key, density)
+                return html, tight
+    _remember(key, 0)
+    return base, pdf
+
+
+def fitted_html(doc: ResumeDocument, template: str = "classic") -> str:
+    """The HTML the PDF is made from. Without a PDF engine the layout cannot be measured and stays normal."""
+    base = to_html(doc, template)
+    known = _FIT.get(hashlib.sha256(base.encode()).hexdigest())
+    if known is None:
+        try:
+            return fitted(doc, template)[0]
+        except RenderUnavailable:
+            return base
+    return to_html(doc, template, known) if known else base
 
 
 def _refuse(url, *args, **kwargs):
@@ -102,4 +163,4 @@ def to_pdf(html: str) -> bytes:
     return weasyprint.HTML(string=html, url_fetcher=_refuse).write_pdf()
 
 
-__all__ = ["TEMPLATES", "RenderUnavailable", "to_html", "to_pdf", "pdf_engine", "escape"]
+__all__ = ["TEMPLATES", "RenderUnavailable", "to_html", "to_pdf", "fitted", "fitted_html", "page_count", "pdf_engine", "escape"]

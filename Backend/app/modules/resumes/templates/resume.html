@@ -39,6 +39,23 @@ h1 { font-size: 17pt; }
 h2 { font-size: 10pt; margin: .7em 0 .2em; text-transform: uppercase; border-bottom: 1px solid #999; }
 .entry { margin-bottom: .25em; }
 {% endif %}
+{% if density >= 1 %}
+/* fit step (Q7.12): a resume that spills a little onto another page is set tighter, never below 9.5pt */
+@page { margin: 12mm 14mm; }
+@media screen { body { padding: 12mm 14mm; } }
+body { line-height: 1.27; }
+h2 { margin-top: .75em; margin-bottom: .2em; }
+ul { margin: .1em 0 .3em; }
+li { margin-bottom: .04em; }
+.entry { margin-bottom: .3em; }
+{% endif %}
+{% if density >= 2 and style != "compact" %}
+html { font-size: 9.8pt; }
+h1 { font-size: 19pt; }
+@page { margin: 10mm 12mm; }
+@media screen { body { padding: 10mm 12mm; } }
+body { line-height: 1.22; }
+{% endif %}
 </style>
 </head>
 <body>
