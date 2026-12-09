@@ -212,6 +212,10 @@ so CI has never run. Every later task depends on this.
 - [ ] **S0.2 · Push + CI green (M)** — push `feature/no-ai-completion`, open a PR, fix whatever CI finds
   (pytest on PostgreSQL, lint, build, Playwright, pip-audit) without loosening any check.
   *Accept:* all CI jobs green on GitHub (link in the note); PR merged into `main` by the owner.
+  Notes (2026-12-09): PR opened by the owner; first hosted CI run: backend ✓ (migrations, tests, golden eval, pip-audit),
+  frontend ✗ at `npm ci` — the lockfile was written by npm 11 and lacked `ajv@8` (needed by `@hookform/resolvers`) for
+  npm 10 (Node 22 in CI). Lockfile regenerated with npm 10; no version in package.json changed. Verified in a `node:22`
+  Linux container: npm ci, lint, build, `npm audit` (0) pass; npm 11 on Windows still installs it.
 - [ ] **S0.3 · Protect `main` (S, human)** — GitHub settings: require PR + green CI (F0.2 leftover).
 
 ---
