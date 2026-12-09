@@ -1,0 +1,58 @@
+{
+ "file": "w02.pdf",
+ "layout": "wild",
+ "split": "wild",
+ "expected": {
+  "basics": {
+   "name": "Marcus Bell",
+   "email": "marcus.bell@example.com",
+   "phone": "503-555-0129",
+   "location": "12 Elm Street, Portland, OR 97201",
+   "links": [],
+   "headline": "",
+   "summary": "Experienced restaurant manager seeking a regional operations role."
+  },
+  "skills": [
+   "Inventory control",
+   "Staff scheduling",
+   "P&L management",
+   "Food safety"
+  ],
+  "work": [
+   {
+    "position": "General Manager",
+    "company": "Copper Kettle Restaurants",
+    "location": "",
+    "start": "2018-05",
+    "end": "",
+    "bullets": [
+     "Run a 120-seat restaurant with a staff of 34 and yearly sales of $3.1 million. Reduced food waste by 22% through weekly inventory counts."
+    ]
+   },
+   {
+    "position": "Assistant Manager",
+    "company": "Harvest Grill",
+    "location": "",
+    "start": "2014-01",
+    "end": "2018-04",
+    "bullets": [
+     "Scheduled 25 employees and handled vendor orders for two locations in the metro area."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Associate Degree",
+    "field": "Hospitality Management",
+    "institution": "Portland Community College",
+    "start": "",
+    "end": "2013",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [],
+  "awards": [],
+  "languages": []
+ }
+}

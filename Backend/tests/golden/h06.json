@@ -1,0 +1,67 @@
+{
+ "file": "h06.pdf",
+ "layout": "leftdates",
+ "split": "holdout",
+ "expected": {
+  "basics": {
+   "name": "Ethan Walker",
+   "email": "ethan.walker@example.com",
+   "phone": "+1 404 555 0137",
+   "location": "Atlanta, GA",
+   "links": [
+    "linkedin.com/in/ethanwalker"
+   ],
+   "headline": "Cybersecurity Analyst",
+   "summary": "Security analyst specialising in detection engineering."
+  },
+  "skills": [
+   "Splunk",
+   "SIEM",
+   "Incident Response",
+   "Python",
+   "Wireshark",
+   "Linux",
+   "Penetration Testing"
+  ],
+  "work": [
+   {
+    "position": "Cybersecurity Analyst",
+    "company": "Peachtree Security",
+    "location": "Atlanta, GA",
+    "start": "2020-06",
+    "end": "",
+    "bullets": [
+     "Wrote 130 detections that cut mean time to detect to 11 minutes.",
+     "Handled 45 incidents."
+    ]
+   },
+   {
+    "position": "IT Support Specialist",
+    "company": "Fulton Schools",
+    "location": "Atlanta, GA",
+    "start": "2017-08",
+    "end": "2020-05",
+    "bullets": [
+     "Supported 1,800 users."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Bachelor of Science",
+    "field": "Information Security",
+    "institution": "Kennesaw State University",
+    "start": "2013",
+    "end": "2017",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "CompTIA Security+",
+   "Certified Ethical Hacker"
+  ],
+  "awards": [],
+  "languages": []
+ }
+}

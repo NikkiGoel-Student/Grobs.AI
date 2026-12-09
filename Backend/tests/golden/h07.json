@@ -1,0 +1,67 @@
+{
+ "file": "h07.pdf",
+ "layout": "sidebar2",
+ "split": "holdout",
+ "expected": {
+  "basics": {
+   "name": "Isabella Rossi",
+   "email": "isabella.rossi@example.com",
+   "phone": "+39 345 123 4567",
+   "location": "Milan, Italy",
+   "links": [
+    "isabellarossi.example.com"
+   ],
+   "headline": "Graphic Designer",
+   "summary": "Graphic designer for print, packaging and brand identity."
+  },
+  "skills": [
+   "Adobe Illustrator",
+   "Adobe Photoshop",
+   "InDesign",
+   "Typography",
+   "Branding"
+  ],
+  "work": [
+   {
+    "position": "Graphic Designer",
+    "company": "Naviglio Studio",
+    "location": "Milan",
+    "start": "2019-05",
+    "end": "",
+    "bullets": [
+     "Created packaging for 32 food products.",
+     "Led a rebrand rolled out to 48 shops."
+    ]
+   },
+   {
+    "position": "Junior Designer",
+    "company": "Torino Press",
+    "location": "Turin",
+    "start": "2016-09",
+    "end": "2019-04",
+    "bullets": [
+     "Laid out a 64-page monthly magazine."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Diploma",
+    "field": "Graphic Design",
+    "institution": "Politecnico di Milano",
+    "start": "2012",
+    "end": "2016",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [],
+  "awards": [
+   "Young Designer Prize 2020"
+  ],
+  "languages": [
+   "Italian",
+   "English"
+  ]
+ }
+}

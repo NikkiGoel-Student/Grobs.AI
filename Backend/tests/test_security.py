@@ -113,7 +113,7 @@ class TestAccessToken:
     
     def test_access_token_expiration(self, monkeypatch):
         # Mock time to test expiration
-        from jose import jwt
+        import jwt
         from app.core import security
         
         # Create token with very short expiration
@@ -133,7 +133,7 @@ class TestAccessToken:
     def test_access_token_missing_email_returns_none(self):
         token = create_access_token({"user_id": 123})  # Missing 'sub'
         # Manually create a token without sub
-        from jose import jwt
+        import jwt
         from app.core import security
         
         to_encode = {"user_id": 123, "exp": datetime.now(timezone.utc) + timedelta(minutes=15)}
@@ -166,7 +166,7 @@ class TestRefreshToken:
     
     def test_refresh_token_not_in_store_returns_none(self):
         # Create a token manually without storing it
-        from jose import jwt
+        import jwt
         from app.core import security
         
         to_encode = {
@@ -260,7 +260,7 @@ class TestPasswordResetToken:
     
     def test_password_reset_token_expires(self, monkeypatch):
         # Create a token that's already expired
-        from jose import jwt
+        import jwt
         from app.core import security
         
         data = {
@@ -275,7 +275,7 @@ class TestPasswordResetToken:
     
     def test_password_reset_token_wrong_type_returns_none(self):
         # Create a token with wrong type
-        from jose import jwt
+        import jwt
         from app.core import security
         
         data = {
@@ -309,7 +309,7 @@ class TestEmailVerificationToken:
         assert result is None
     
     def test_email_verification_token_wrong_type_returns_none(self):
-        from jose import jwt
+        import jwt
         from app.core import security
         
         data = {

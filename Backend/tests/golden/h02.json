@@ -1,0 +1,66 @@
+{
+ "file": "h02.pdf",
+ "layout": "titlefirst",
+ "split": "holdout",
+ "expected": {
+  "basics": {
+   "name": "Olivia Bennett",
+   "email": "olivia.bennett@example.com",
+   "phone": "(303) 555-0166",
+   "location": "Denver, CO",
+   "links": [
+    "linkedin.com/in/oliviabennett"
+   ],
+   "headline": "Mechanical Engineer",
+   "summary": "Mechanical engineer designing HVAC and thermal systems."
+  },
+  "skills": [
+   "SolidWorks",
+   "AutoCAD",
+   "ANSYS",
+   "MATLAB",
+   "GD&T",
+   "Thermodynamics"
+  ],
+  "work": [
+   {
+    "position": "Mechanical Engineer",
+    "company": "Summit Thermal",
+    "location": "Denver, CO",
+    "start": "2018-09",
+    "end": "",
+    "bullets": [
+     "Designed a heat exchanger that cut energy use by 17%.",
+     "Led five prototype builds."
+    ]
+   },
+   {
+    "position": "Design Engineer",
+    "company": "Rocky Mountain HVAC",
+    "location": "Boulder, CO",
+    "start": "2015-06",
+    "end": "2018-08",
+    "bullets": [
+     "Produced 250 fabrication drawings."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Bachelor of Science",
+    "field": "Mechanical Engineering",
+    "institution": "Colorado State University",
+    "start": "2011",
+    "end": "2015",
+    "score": "GPA 3.5/4.0"
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "Professional Engineer (PE) License",
+   "Six Sigma Green Belt"
+  ],
+  "awards": [],
+  "languages": []
+ }
+}

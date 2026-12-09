@@ -1,0 +1,71 @@
+{
+ "file": "g02.pdf",
+ "layout": "titlefirst",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Emily Carter",
+   "email": "emily.carter@example.com",
+   "phone": "(415) 555-0132",
+   "location": "San Francisco, CA",
+   "links": [
+    "linkedin.com/in/emilycarter"
+   ],
+   "headline": "Senior Software Engineer",
+   "summary": "Backend engineer focused on payments and distributed systems."
+  },
+  "skills": [
+   "Java",
+   "Kotlin",
+   "Spring Boot",
+   "PostgreSQL",
+   "Kafka",
+   "AWS",
+   "Docker",
+   "Kubernetes"
+  ],
+  "work": [
+   {
+    "position": "Senior Software Engineer",
+    "company": "Harbor Payments",
+    "location": "San Francisco, CA",
+    "start": "2019-06",
+    "end": "",
+    "bullets": [
+     "Led a team of 5 migrating a monolith to 14 services without downtime.",
+     "Reduced p99 latency of the ledger API by 62%.",
+     "Mentored three junior engineers through promotion."
+    ]
+   },
+   {
+    "position": "Software Engineer",
+    "company": "Bluefin Labs",
+    "location": "Oakland, CA",
+    "start": "2015-08",
+    "end": "2019-05",
+    "bullets": [
+     "Designed an event pipeline processing 4 million messages per day.",
+     "Introduced contract tests that cut integration bugs by half."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Bachelor of Science",
+    "field": "Computer Science",
+    "institution": "University of California, Davis",
+    "start": "2011",
+    "end": "2015",
+    "score": "GPA 3.7/4.0"
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "AWS Certified Solutions Architect - Associate"
+  ],
+  "awards": [
+   "Hackathon Winner, Harbor Build Week 2021"
+  ],
+  "languages": []
+ }
+}

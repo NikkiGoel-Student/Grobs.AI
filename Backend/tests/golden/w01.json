@@ -1,0 +1,80 @@
+{
+ "file": "w01.pdf",
+ "layout": "wild",
+ "split": "wild",
+ "expected": {
+  "basics": {
+   "name": "Ritika Sharma",
+   "email": "ritika.sharma@example.com",
+   "phone": "9812345670",
+   "location": "",
+   "links": [
+    "linkedin.com/in/ritikasharma",
+    "github.com/ritikas"
+   ],
+   "headline": "",
+   "summary": ""
+  },
+  "skills": [
+   "Python",
+   "Java",
+   "SQL",
+   "FastAPI",
+   "Flask",
+   "Flutter"
+  ],
+  "work": [
+   {
+    "position": "Backend Developer Intern",
+    "company": "Quanta Softech Pvt Ltd.",
+    "location": "Remote",
+    "start": "2024-06",
+    "end": "2024-08",
+    "bullets": [
+     "Wrote 24 REST endpoints in FastAPI for an inventory product used by three warehouses, and documented every one of them in Swagger for the mobile team.",
+     "Reduced average query time from 900 ms to 120 ms."
+    ],
+    "url": "github.com/ritikas/inventory"
+   }
+  ],
+  "education": [
+   {
+    "degree": "Bachelor of Engineering",
+    "field": "Computer Science",
+    "institution": "Chitkara University",
+    "start": "2021-08",
+    "end": "2025-05",
+    "score": "",
+    "location": "Rajpura, Punjab"
+   }
+  ],
+  "projects": [
+   {
+    "name": "PlantDoc – Leaf Disease Detector",
+    "technologies": "",
+    "bullets": [
+     "Classified 38 leaf diseases with 94% accuracy."
+    ],
+    "description": "Computer Vision App",
+    "status": "Completed",
+    "url": "github.com/ritikas/plantdoc"
+   },
+   {
+    "name": "Split Fare",
+    "technologies": "",
+    "bullets": [
+     "Splits cab fares between friends by distance."
+    ],
+    "description": "Mobile Application",
+    "status": "In Progress"
+   }
+  ],
+  "certificates": [
+   "SQL (Intermediate) Certification, HackerRank"
+  ],
+  "awards": [
+   "Winner, Smart Campus Hackathon 2023"
+  ],
+  "languages": []
+ }
+}

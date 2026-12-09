@@ -1,0 +1,77 @@
+{
+ "file": "g12.pdf",
+ "layout": "classic",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Grace Kim",
+   "email": "grace.kim@example.com",
+   "phone": "+1 (206) 555-0119",
+   "location": "Seattle, WA",
+   "links": [
+    "linkedin.com/in/gracekim"
+   ],
+   "headline": "Product Manager",
+   "summary": "Product manager for developer tools and platform APIs."
+  },
+  "skills": [
+   "Product Strategy",
+   "Roadmapping",
+   "SQL",
+   "Figma",
+   "User Research",
+   "A/B Testing",
+   "Agile"
+  ],
+  "work": [
+   {
+    "position": "Product Manager",
+    "company": "Cascade Tools",
+    "location": "Seattle, WA",
+    "start": "2021-02",
+    "end": "",
+    "bullets": [
+     "Launched a public API adopted by 900 companies in its first year.",
+     "Grew weekly active developers by 45%."
+    ]
+   },
+   {
+    "position": "Associate Product Manager",
+    "company": "Cascade Tools",
+    "location": "Seattle, WA",
+    "start": "2019-01",
+    "end": "2021-01",
+    "bullets": [
+     "Owned onboarding and doubled activation."
+    ]
+   },
+   {
+    "position": "Business Analyst",
+    "company": "Evergreen Insurance",
+    "location": "Tacoma, WA",
+    "start": "2016-08",
+    "end": "2018-12",
+    "bullets": [
+     "Mapped 30 claims processes."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Bachelor of Arts",
+    "field": "Economics",
+    "institution": "University of Washington",
+    "start": "2012",
+    "end": "2016",
+    "score": "GPA 3.6/4.0"
+   }
+  ],
+  "projects": [],
+  "certificates": [],
+  "awards": [],
+  "languages": [
+   "English",
+   "Korean"
+  ]
+ }
+}

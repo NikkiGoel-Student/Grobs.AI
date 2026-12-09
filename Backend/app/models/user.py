@@ -29,9 +29,9 @@ class User(Base):
     website = Column(String, nullable=True)  # Portfolio or personal website
     experience_level = Column(String, nullable=True)  # e.g., entry, mid, senior, lead
     
-    # Hybrid Intelligence fields
-    hireability_index = Column(Float, default=0.0)  # 0.0 to 1.0
-    ghost_job_detected = Column(Boolean, default=False)
+    email_verified_at = Column(DateTime, nullable=True)
+    # Tokens issued before this moment are rejected (set on password change or reset)
+    tokens_valid_after = Column(DateTime, nullable=True)
     
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
@@ -39,6 +39,8 @@ class User(Base):
     # Relationships
     resumes = relationship("Resume", back_populates="user", cascade="all, delete-orphan")
     subscriptions = relationship("UserSubscription", back_populates="user", cascade="all, delete-orphan")
+    calendar_events = relationship("CalendarEvent", back_populates="user", cascade="all, delete-orphan")
+    usage_events = relationship("UsageEvent", cascade="all, delete-orphan")
     applications = relationship("JobApplication", back_populates="user", cascade="all, delete-orphan")
     saved_jobs = relationship("SavedJob", back_populates="user", cascade="all, delete-orphan")
     notifications = relationship("Notification", back_populates="user", cascade="all, delete-orphan")
@@ -58,6 +60,8 @@ class SubscriptionPlan(Base):
     features = Column(JSON)  # Store as JSON
     is_active = Column(Boolean, default=True)
     stripe_price_id = Column(String, nullable=True)
+    code = Column(String, nullable=True, unique=True)     # "free", "pro": what the code refers to
+    limits = Column(JSON, nullable=True)                  # quota name -> number, null = unlimited
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -77,11 +81,31 @@ class UserSubscription(Base):
     is_active = Column(Boolean, default=True)
     status = Column(String, default="active")  # active, cancelled, expired
     stripe_subscription_id = Column(String, nullable=True)
+    cancel_at_period_end = Column(Boolean, default=False, server_default="false", nullable=False)
     created_at = Column(DateTime, default=datetime.utcnow)
     
     # Relationships
     user = relationship("User", back_populates="subscriptions")
     plan = relationship("SubscriptionPlan", back_populates="user_subscriptions")
+
+
+class UsageEvent(Base):
+    """One use of a metered feature (plan limits, P5.4)."""
+    __tablename__ = "usage_events"
+
+    id = Column(Integer, primary_key=True)
+    user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    kind = Column(String, nullable=False, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class StripeEvent(Base):
+    """Webhook events already applied: Stripe delivers some of them more than once."""
+    __tablename__ = "stripe_events"
+
+    id = Column(String, primary_key=True)
+    type = Column(String, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
 
 
 class UserSettings(Base):
@@ -98,6 +122,11 @@ class UserSettings(Base):
     weekly_digest = Column(Boolean, default=True)
     marketing_emails = Column(Boolean, default=False)
     
+    # Job preferences (Q7.3): empty country = taken from the latest resume
+    job_country = Column(String(2), nullable=True)
+    job_city = Column(String(100), nullable=True)
+    include_remote = Column(Boolean, default=True, server_default="true", nullable=False)
+
     # UI preferences (stored server-side for consistency)
     dark_mode = Column(Boolean, default=True)
     theme = Column(String, default="dark")

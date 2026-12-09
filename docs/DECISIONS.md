@@ -85,3 +85,53 @@ commits but no write access for this machine's GitHub account.
 **Decision:** The working repository is **`github.com/NikkiGoel-Student/Grobs.AI`** (remote `origin`).
 The older history is kept; `NisRajVats/Grobs-AI-COmplete` stays as remote `nisraj` for reference.
 One branch + PR per ROADMAP task, CI must pass before merge, `main` protected (GitHub settings).
+
+### D-014 · Dependencies added and removed (no-AI product) · Accepted · 2026-12-04
+**Decision:** Added (licence): pgvector (MIT), fastembed (Apache-2.0), weasyprint (BSD-3, D-009), PyYAML (MIT),
+pyjwt (MIT, replaces python-jose, which has an unfixed advisory PYSEC-2026-4298), pip-audit and locust (dev; Apache-2.0
+/ MIT); frontend @tanstack/react-query, react-hook-form, @hookform/resolvers, zod, react-is (all MIT), @playwright/test
+(Apache-2.0, dev). Removed: torch, sentence-transformers, transformers, scikit-learn, xgboost, spacy, chromadb, pinecone,
+weaviate, faiss, PyMuPDF (D-008), openai, google-genai, pandas, numpy (direct), passlib (bcrypt is used directly),
+google-cloud-storage (D-011), opentelemetry, prometheus; frontend bootstrap, i18next, framer-motion, clsx.
+No AGPL/GPL package was added.
+
+### D-015 · Rule-based parser instead of the LLM-first parser in ARCHITECTURE.md · Accepted · 2026-12-04
+**Context:** ARCHITECTURE.md describes `parse.py` as an LLM call with a labelled fallback; D-013 makes the rule-based
+parser primary until Phase AI. **Decision:** `modules/resumes/parse.py` is the rule-based engine; AI parsing lives in
+`modules/resumes/ai_assist.py`, is off by default (`AI_PARSING`), used only for paid plans, and every AI value not found
+literally in the file is shown for review. spaCy and dateparser (named in R1.4) were not needed: the golden set reached its
+target with regular expressions, phonenumbers and word lists, so the dependency was not added.
+
+### D-016 · PDF rendering on Windows development machines · Accepted · 2026-12-04
+**Context:** WeasyPrint (D-009) needs Pango, which Windows does not have. **Decision:** a small WeasyPrint container
+(`Backend/pdf_service`, in docker-compose.dev.yml) renders the same HTML when `PDF_RENDER_URL` is set. Production and CI
+render in-process. There is no second PDF engine.
+
+### D-017 · Tests run on PostgreSQL, not SQLite · Accepted · 2026-12-04
+**Decision:** `pytest` uses `TEST_DATABASE_URL` (default: database `grobsai_test` in the dev container, created and
+emptied by the tests; the name must end in `_test`). End-to-end tests use `grobsai_e2e`. This follows D-004: vectors and
+full-text search are PostgreSQL features, and a SQLite test would test a different system.
+
+### D-018 · Tables the code no longer uses are kept until approved for removal · Accepted · 2026-12-04
+**Decision:** education, experience, projects, skills, job_skills, job_embeddings, resume_contents, resume_analyses and the
+columns listed in `Backend/migrations/retired.py` stay in the database (ignored by `alembic check`). Dropping them deletes
+data and needs the owner's approval; the migration to drop them is described in docs/RUNBOOK.md.
+
+### D-019 · Resume schema v2: project description/status, education location · Accepted · 2026-12-06
+**Context:** A real resume had a sub-title and a status ("In Progress") per project and a location per school; schema v1
+has no place for them, so the parser put sub-titles into bullets and dropped the rest (ROADMAP Q7.5–Q7.9).
+**Decision:** add `Project.description`, `Project.status`, `Education.location` and `Work.url` (a "GitHub:" line under a job;
+added 2026-12-06 while implementing) — all optional, default empty — to
+`ResumeDocument` (D-003); `schema_version` becomes 2 and stored v1 documents are upgraded on read (new fields empty).
+**Consequences:** editor, review screen and templates show the fields; no database migration (the document is one
+encrypted JSON column); the golden set gains these fields.
+
+### D-020 · Repository privacy and first market · Accepted · 2026-12-06
+**Context:** The GitHub repository is public; its history shows the two authors' commit emails. Job listings were mostly
+US/EU while the first users are in India (ROADMAP S0.1, Q7.4).
+**Decision:** (1) The repository becomes **private** (owner switches it in GitHub settings; the tools here cannot).
+(2) History is **not** rewritten: the old commits are already public and may be cached, a rewrite breaks every
+clone and open branch, and it would not remove them from caches. Authors set "Keep my email private" in GitHub
+so new commits use the `noreply` address. (3) The first market is **India + remote**: job sources and the default
+search country target India first.
+**Consequences:** CI on a private repo uses the free Actions minutes; ingestion adds Indian sources (Q7.4).

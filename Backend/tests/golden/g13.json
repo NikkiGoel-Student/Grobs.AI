@@ -1,0 +1,73 @@
+{
+ "file": "g13.pdf",
+ "layout": "tableedu",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Sneha Reddy",
+   "email": "sneha.reddy@example.com",
+   "phone": "+91 90001 23456",
+   "location": "Hyderabad, Telangana",
+   "links": [
+    "linkedin.com/in/snehareddy",
+    "github.com/snehar"
+   ],
+   "headline": "",
+   "summary": "Electronics graduate seeking an entry-level embedded software role."
+  },
+  "skills": [
+   "C",
+   "C++",
+   "Python",
+   "Arduino",
+   "Raspberry Pi",
+   "MATLAB",
+   "Git"
+  ],
+  "work": [],
+  "education": [
+   {
+    "degree": "B.Tech",
+    "field": "Electronics and Communication",
+    "institution": "JNTU Hyderabad",
+    "start": "2019",
+    "end": "2023",
+    "score": "8.7 CGPA"
+   },
+   {
+    "degree": "Intermediate",
+    "field": "MPC",
+    "institution": "Narayana Junior College",
+    "start": "2017",
+    "end": "2019",
+    "score": "95%"
+   }
+  ],
+  "projects": [
+   {
+    "name": "Soil Moisture Monitor",
+    "technologies": "Arduino, C++",
+    "bullets": [
+     "Measured moisture on 12 plots and triggered irrigation automatically."
+    ]
+   },
+   {
+    "name": "Line Following Robot",
+    "technologies": "Raspberry Pi, Python",
+    "bullets": [
+     "Completed the course in 48 seconds at the college tech fest."
+    ]
+   }
+  ],
+  "certificates": [
+   "Embedded Systems, NPTEL",
+   "Python for Everybody, Coursera"
+  ],
+  "awards": [],
+  "languages": [
+   "English",
+   "Telugu",
+   "Hindi"
+  ]
+ }
+}

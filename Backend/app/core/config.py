@@ -67,16 +67,12 @@ class Settings(BaseSettings):
                 value = [v for v in value.split(",")]
         return [str(v).strip().rstrip("/") for v in value if str(v).strip()]
 
-    # Rate Limiting (per client IP, per process)
+    # Rate Limiting (per client IP, shared through Redis)
     RATE_LIMIT_PER_MINUTE: int = 300
     # Stricter limit for credential endpoints (login, register, password reset)
     AUTH_RATE_LIMIT_PER_MINUTE: int = 10
-    RATE_LIMIT_CALLS: int = 100
-    RATE_LIMIT_WINDOW: int = 60  # 1 minute
+    UPLOAD_RATE_LIMIT_PER_HOUR: int = 60     # per user
 
-    # Cache Settings
-    CACHE_MAX_SIZE: int = 100
-    CACHE_TTL: int = 3600  # 1 hour
     REDIS_URL: Optional[str] = None
 
     # File Storage
@@ -89,72 +85,48 @@ class Settings(BaseSettings):
         return path
 
     MAX_FILE_SIZE_MB: int = 10
-    ALLOWED_FILE_TYPES: List[str] = ["application/pdf"]
-    SKIP_LLM_PARSING: bool = False
 
     # Cloud Storage
     STORAGE_PROVIDER: str = "local"
     AWS_S3_BUCKET: Optional[str] = None
     AWS_S3_REGION: Optional[str] = None
-    GCS_BUCKET: Optional[str] = None
 
-    # LLM Providers
-    LLM_PROVIDER: str = "google"
-    OPENAI_API_KEY: Optional[str] = None
+    # AI (D-002: Anthropic only). Without a key every AI feature reports "unavailable".
     ANTHROPIC_API_KEY: Optional[str] = None
-    GEMINI_API_KEY: Optional[str] = None
-    HUGGINGFACE_API_KEY: Optional[str] = None
+    AI_MODEL: str = "claude-opus-5-5"
+    AI_MONTHLY_BUDGET_USD: float = 2.0      # per user
+    AI_PARSING: bool = False                # use AI parsing for paid plans
 
-    # LLM Models
-    OPENAI_MODEL: str = "gpt-4o"
-    ANTHROPIC_MODEL: str = "claude-3-5-sonnet-20241022"
-    GEMINI_MODEL: str = "gemini-2.0-flash"
+    # Embeddings (D-006, fastembed). Empty: the library's default cache directory.
+    EMBEDDING_CACHE_DIR: str = ""
+    EMBEDDING_IN_TESTS: bool = False
 
-    # Embedding
-    EMBEDDING_MODEL: str = "sentence-transformers/all-MiniLM-L6-v2"
-    EMBEDDING_PROVIDER: str = "huggingface"
+    # PDF rendering: URL of the WeasyPrint container on machines without Pango; empty = in-process
+    PDF_RENDER_URL: str = ""
 
-    # Job APIs
+    # Job APIs (optional)
     ADZUNA_APP_ID: Optional[str] = None
     ADZUNA_API_KEY: Optional[str] = None
-    JOOBLE_API_KEY: Optional[str] = None
-    THEIRSTACK_API_KEY: Optional[str] = None
-
-    # Vector Database
-    VECTOR_DB_PROVIDER: str = "chroma"
-    PINECONE_API_KEY: Optional[str] = None
-    PINECONE_ENVIRONMENT: Optional[str] = None
-    WEAVIATE_URL: Optional[str] = None
-    WEAVIATE_API_KEY: Optional[str] = None
-    CHROMA_PERSIST_DIR: str = "chroma_db"
-
-    @property
-    def chroma_persist_path(self) -> str:
-        path = os.path.join(self.BASE_DIR, self.CHROMA_PERSIST_DIR)
-        os.makedirs(path, exist_ok=True)
-        return path
 
     # Celery
     CELERY_BROKER_URL: str = "redis://127.0.0.1:6379/0"
     CELERY_RESULT_BACKEND: str = "redis://127.0.0.1:6379/0"
-    CELERY_TASK_TRACK_STARTED: bool = True
-    CELERY_TASK_TIME_LIMIT: int = 3600  # 1 hour
 
     # Email
     SMTP_HOST: Optional[str] = None
     SMTP_PORT: int = 587
     SMTP_USER: Optional[str] = None
     SMTP_PASSWORD: Optional[str] = None
+    SMTP_STARTTLS: bool = True
     SMTP_FROM_EMAIL: str = "noreply@grobsai.com"
     SMTP_FROM_NAME: str = "GrobsAI"
 
     # Stripe
-    STRIPE_API_KEY: Optional[str] = None
     STRIPE_SECRET_KEY: Optional[str] = None
     STRIPE_WEBHOOK_SECRET: Optional[str] = None
+    STRIPE_PRO_PRICE_ID: Optional[str] = None
 
     # Encryption
-    RESUME_ENCRYPTION_KEY: Optional[str] = None
     ENCRYPTION_KEY: Optional[str] = None
 
     # Logging — set LOG_FILE to an empty string to log to stdout only (recommended in containers)

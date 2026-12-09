@@ -1,0 +1,66 @@
+{
+ "file": "w04.pdf",
+ "layout": "wild",
+ "split": "wild",
+ "expected": {
+  "basics": {
+   "name": "Thabo Nkosi",
+   "email": "thabo.nkosi@example.com",
+   "phone": "+27 82 123 4567",
+   "location": "Johannesburg, South Africa",
+   "links": [
+    "github.com/tnkosi"
+   ],
+   "headline": "Software Engineering Lead",
+   "summary": "Lead engineer with ten years in insurance technology."
+  },
+  "skills": [
+   "C#",
+   ".NET",
+   "Azure",
+   "SQL Server",
+   "Angular",
+   "Docker"
+  ],
+  "work": [
+   {
+    "position": "Engineering Lead",
+    "company": "Jacaranda Insurance",
+    "location": "Johannesburg",
+    "start": "2020-03",
+    "end": "",
+    "bullets": [
+     "Lead a team of nine engineers building the claims platform.",
+     "Cut claim processing time from 6 days to 9 hours."
+    ]
+   },
+   {
+    "position": "Senior Developer",
+    "company": "Jacaranda Insurance",
+    "location": "Johannesburg",
+    "start": "2016-02",
+    "end": "2020-02",
+    "bullets": [
+     "Wrote the quoting engine that prices 40,000 policies a month."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "BSc (Hons)",
+    "field": "Computer Science",
+    "institution": "University of the Witwatersrand",
+    "start": "2011",
+    "end": "2014",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "Microsoft Certified: Azure Developer Associate",
+   "Scrum Alliance CSM"
+  ],
+  "awards": [],
+  "languages": []
+ }
+}

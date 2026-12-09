@@ -1,0 +1,63 @@
+{
+ "file": "h09.pdf",
+ "layout": "classic",
+ "split": "holdout",
+ "expected": {
+  "basics": {
+   "name": "Laura Jensen",
+   "email": "laura.jensen@example.com",
+   "phone": "(612) 555-0151",
+   "location": "Minneapolis, MN",
+   "links": [
+    "linkedin.com/in/laurajensen"
+   ],
+   "headline": "High School Teacher",
+   "summary": "Mathematics teacher with ten years in public schools."
+  },
+  "skills": [
+   "Curriculum Design",
+   "Classroom Management",
+   "Google Classroom",
+   "Assessment"
+  ],
+  "work": [
+   {
+    "position": "Mathematics Teacher",
+    "company": "Lakeview High School",
+    "location": "Minneapolis, MN",
+    "start": "2014-08",
+    "end": "",
+    "bullets": [
+     "Raised the state exam pass rate from 71% to 88%.",
+     "Coached the math team to two state finals."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Master of Education",
+    "field": "Curriculum and Instruction",
+    "institution": "University of Minnesota",
+    "start": "2012",
+    "end": "2014",
+    "score": ""
+   },
+   {
+    "degree": "Bachelor of Science",
+    "field": "Mathematics",
+    "institution": "St. Olaf College",
+    "start": "2008",
+    "end": "2012",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "Minnesota Teaching License, Grades 5-12"
+  ],
+  "awards": [
+   "Teacher of the Year 2019"
+  ],
+  "languages": []
+ }
+}

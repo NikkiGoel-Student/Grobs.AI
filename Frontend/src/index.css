@@ -1,98 +1,24 @@
 @import "tailwindcss";
 
-@theme {
-  --color-primary-50: #eff6ff;
-  --color-primary-100: #dbeafe;
-  --color-primary-200: #bfdbfe;
-  --color-primary-300: #93c5fd;
-  --color-primary-400: #60a5fa;
-  --color-primary-500: #3b82f6;
-  --color-primary-600: #2563eb;
-  --color-primary-700: #1d4ed8;
-  --color-primary-800: #1e40af;
-  --color-primary-900: #1e3a8a;
-  --color-primary-950: #172554;
-  
-  --backdrop-blur-xs: 2px;
-}
-
 @layer components {
-  .glass {
-    @apply bg-white/10 backdrop-blur-md border border-white/20;
-  }
-  
-  .glass-dark {
-    @apply bg-slate-900/40 backdrop-blur-lg border border-white/10;
-  }
-
-  .sidebar-glass {
-    @apply bg-slate-900/60 backdrop-blur-xl border-r border-white/10;
-  }
-
-  .card-glass {
-    @apply bg-white/5 backdrop-blur-md border border-white/10 rounded-2xl;
-  }
+  .glass-dark { @apply border-b border-white/10 bg-slate-950/80 backdrop-blur-lg; }
+  .sidebar-glass { @apply border-r border-white/10 bg-slate-950/80 backdrop-blur-xl; }
+  .card-glass { @apply rounded-2xl border border-white/10 bg-slate-900/70 backdrop-blur-md; }
 }
 
-:root {
-  --primary-gradient: linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%);
-  --sidebar-width: 280px;
-  --sidebar-collapsed-width: 80px;
-}
-
-body {
-  margin: 0;
-  min-height: 100vh;
-  background-image: linear-gradient(
-    rgba(0, 0, 0, 0.6), 
-    rgba(0, 0, 0, 0.6)
-), url('/background2.jpg');
-background-size: cover;
-background-position: center;
-background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center;
-  background-attachment: fixed;
-  background-repeat: no-repeat;
-  color: #f8fafc;
-  font-family: 'Inter', system-ui, -apple-system, sans-serif;
-}
-
-* {
-  box-sizing: border-box;
-}
-
-@media print {
-  .no-print {
-    display: none !important;
-  }
-  
-  .print-only {
-    display: block !important;
-    position: absolute !important;
-    left: 0 !important;
-    top: 0 !important;
-    width: 100% !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    background: white !important;
-    color: black !important;
-  }
-
+@layer base {
+  html { color-scheme: dark; }
   body {
-    background: white !important;
-    color: black !important;
+    min-height: 100vh;
+    color: #f1f5f9;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: linear-gradient(rgb(2 6 23 / .78), rgb(2 6 23 / .78)), url('/background2.jpg') center / cover fixed no-repeat #020617;
   }
+  button:not(:disabled), [role="button"] { cursor: pointer; }
+  :focus-visible { outline: 2px solid #60a5fa; outline-offset: 2px; }
+  option { background: #0f172a; }
+}
 
-  /* Reset main content layout for print */
-  main {
-    margin-left: 0 !important;
-    width: 100% !important;
-    padding: 0 !important;
-  }
-
-  /* Hide background decorations */
-  .fixed.inset-0.pointer-events-none {
-    display: none !important;
-  }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
 }

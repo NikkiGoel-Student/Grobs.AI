@@ -1,0 +1,73 @@
+{
+ "file": "g11.pdf",
+ "layout": "leftdates",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Lukas Schneider",
+   "email": "lukas.schneider@example.com",
+   "phone": "+49 151 23456789",
+   "location": "Berlin, Germany",
+   "links": [
+    "github.com/lschneider",
+    "linkedin.com/in/lukasschneider"
+   ],
+   "headline": "DevOps Engineer",
+   "summary": "DevOps engineer running Kubernetes platforms for regulated industries."
+  },
+  "skills": [
+   "Kubernetes",
+   "Terraform",
+   "Ansible",
+   "AWS",
+   "Azure",
+   "Prometheus",
+   "Grafana",
+   "Go",
+   "Linux"
+  ],
+  "work": [
+   {
+    "position": "DevOps Engineer",
+    "company": "Spree Cloud GmbH",
+    "location": "Berlin",
+    "start": "2019-10",
+    "end": "",
+    "bullets": [
+     "Moved 60 workloads to Kubernetes with zero customer-facing downtime.",
+     "Cut cloud spend by 31%."
+    ]
+   },
+   {
+    "position": "Systems Administrator",
+    "company": "Hansa Logistik AG",
+    "location": "Hamburg",
+    "start": "2016-04",
+    "end": "2019-09",
+    "bullets": [
+     "Maintained 200 Linux servers at 99.95% availability."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "B.Sc.",
+    "field": "Computer Science",
+    "institution": "Technical University of Berlin",
+    "start": "2012",
+    "end": "2016",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "Certified Kubernetes Administrator",
+   "HashiCorp Terraform Associate"
+  ],
+  "awards": [],
+  "languages": [
+   "German",
+   "English"
+  ]
+ }
+}

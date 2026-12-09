@@ -1,0 +1,71 @@
+{
+ "file": "g06.pdf",
+ "layout": "leftdates",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Sofia Alvarez",
+   "email": "sofia.alvarez@example.com",
+   "phone": "+1 512 555 0188",
+   "location": "Austin, TX",
+   "links": [
+    "linkedin.com/in/sofiaalvarez"
+   ],
+   "headline": "Marketing Manager",
+   "summary": "Growth marketer who has scaled two SaaS products past 100,000 users."
+  },
+  "skills": [
+   "SEO",
+   "Google Analytics",
+   "HubSpot",
+   "Content Marketing",
+   "Copywriting",
+   "A/B Testing"
+  ],
+  "work": [
+   {
+    "position": "Marketing Manager",
+    "company": "Pixelpath",
+    "location": "Austin, TX",
+    "start": "2020-04",
+    "end": "",
+    "bullets": [
+     "Grew organic traffic 180% in 18 months.",
+     "Managed a yearly budget of $1.2M."
+    ]
+   },
+   {
+    "position": "Content Strategist",
+    "company": "Greenleaf Media",
+    "location": "Dallas, TX",
+    "start": "2017-01",
+    "end": "2020-03",
+    "bullets": [
+     "Published 120 articles that ranked on page one.",
+     "Trained four writers."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Bachelor of Arts",
+    "field": "Journalism",
+    "institution": "University of Texas at Austin",
+    "start": "2012",
+    "end": "2016",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "HubSpot Inbound Marketing"
+  ],
+  "awards": [
+   "Employee of the Year 2022"
+  ],
+  "languages": [
+   "English",
+   "Spanish"
+  ]
+ }
+}

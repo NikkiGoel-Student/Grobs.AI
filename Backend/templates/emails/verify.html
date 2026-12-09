@@ -1,0 +1,5 @@
+<!doctype html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif;color:#1c2733;line-height:1.5}a.b{background:#2563eb;color:#fff;padding:10px 18px;border-radius:6px;text-decoration:none;display:inline-block}</style></head><body>
+<p>Hello{% if name %} {{ name }}{% endif %},</p>
+<p>Please confirm your email address. The link works for 7 days.</p>
+<p><a class="b" href="{{ app_url }}/verify-email?token={{ token }}">Confirm email</a></p>
+<p>The {{ app }} team</p></body></html>

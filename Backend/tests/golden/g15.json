@@ -1,0 +1,48 @@
+{
+ "file": "g15.pdf",
+ "layout": "scanned",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Hannah Wright",
+   "email": "hannah.wright@example.com",
+   "phone": "(617) 555-0145",
+   "location": "Boston, MA",
+   "links": [],
+   "headline": "Registered Nurse",
+   "summary": "Registered nurse with six years in acute care."
+  },
+  "skills": [
+   "Patient Care",
+   "Triage",
+   "CPR",
+   "Electronic Health Records"
+  ],
+  "work": [
+   {
+    "position": "Registered Nurse",
+    "company": "Bayview Hospital",
+    "location": "Boston, MA",
+    "start": "2018-07",
+    "end": "",
+    "bullets": [
+     "Cared for up to six acute patients per shift."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Bachelor of Science",
+    "field": "Nursing",
+    "institution": "Northeastern University",
+    "start": "2014",
+    "end": "2018",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [],
+  "awards": [],
+  "languages": []
+ }
+}

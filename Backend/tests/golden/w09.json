@@ -1,0 +1,89 @@
+{
+ "file": "w09.pdf",
+ "layout": "wild",
+ "split": "wild",
+ "expected": {
+  "basics": {
+   "name": "Aarav Mehta",
+   "email": "aarav.mehta@example.com",
+   "phone": "9876501234",
+   "location": "",
+   "links": [
+    "linkedin.com/in/aaravmehta",
+    "github.com/aaravm"
+   ],
+   "headline": "",
+   "summary": "Detail-oriented Information Technology graduate with hands-on experience in SQL, Excel and Python dashboards, looking for an entry-level data analyst role."
+  },
+  "skills": [
+   "SQL",
+   "Python",
+   "R",
+   "Advanced Excel",
+   "Pivot Tables",
+   "VLOOKUP",
+   "Data Cleaning",
+   "Data Visualization",
+   "PostgreSQL",
+   "Firebase (Firestore, Authentication, Hosting)",
+   "Git",
+   "Tableau",
+   "Jupyter"
+  ],
+  "work": [
+   {
+    "position": "Data Analyst Intern",
+    "company": "Brightline Analytics Pvt Ltd.",
+    "location": "Remote",
+    "start": "2024-01",
+    "end": "2024-04",
+    "bullets": [
+     "Cleaned and merged sales data from four regional spreadsheets into one weekly report for the sales team.",
+     "Wrote SQL queries that cut the monthly reporting effort from two days to three hours."
+    ],
+    "url": "github.com/aaravm/brightline-reports"
+   }
+  ],
+  "education": [
+   {
+    "degree": "Bachelor of Technology",
+    "field": "Information Technology",
+    "institution": "Amity University, Noida",
+    "start": "2021-08",
+    "end": "2025-05",
+    "score": "",
+    "location": "Noida, Uttar Pradesh"
+   }
+  ],
+  "projects": [
+   {
+    "name": "RetailPulse – Sales Insight Dashboard",
+    "technologies": "Python, PostgreSQL, Tableau",
+    "bullets": [
+     "Building a dashboard that shows daily sales, returns and stock levels for a chain of twelve stores.",
+     "Designing the PostgreSQL schema and the nightly import from the point-of-sale exports."
+    ],
+    "description": "Business Intelligence Tool",
+    "status": "In Progress",
+    "url": "github.com/aaravm/retailpulse"
+   },
+   {
+    "name": "QueueLess",
+    "technologies": "React.js, Firebase",
+    "bullets": [
+     "Built a virtual queue for a college canteen used by 300 students a day."
+    ],
+    "description": "Mobile Web Application",
+    "status": "Completed",
+    "url": "github.com/aaravm/queueless"
+   }
+  ],
+  "certificates": [
+   "Python (Basic) Certification"
+  ],
+  "awards": [
+   "Hackathon Achievements: Winner, Smart City Hackathon — built a parking finder in 24 hours"
+  ],
+  "languages": []
+ }
+}

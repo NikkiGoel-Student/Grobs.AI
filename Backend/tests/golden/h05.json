@@ -1,0 +1,68 @@
+{
+ "file": "h05.docx",
+ "layout": "docx",
+ "split": "holdout",
+ "expected": {
+  "basics": {
+   "name": "Chloe Martin",
+   "email": "chloe.martin@example.com",
+   "phone": "+33 6 12 34 56 78",
+   "location": "Lyon, France",
+   "links": [
+    "linkedin.com/in/chloemartin"
+   ],
+   "headline": "Supply Chain Manager",
+   "summary": "Supply chain manager improving planning and supplier performance."
+  },
+  "skills": [
+   "Supply Chain Management",
+   "SAP",
+   "Demand Planning",
+   "Lean",
+   "Power BI"
+  ],
+  "work": [
+   {
+    "position": "Supply Chain Manager",
+    "company": "Rhone Cosmetics",
+    "location": "Lyon",
+    "start": "2019-01",
+    "end": "",
+    "bullets": [
+     "Lowered stock value by EUR 2.1m while keeping service at 98%.",
+     "Negotiated 18 supplier contracts."
+    ]
+   },
+   {
+    "position": "Demand Planner",
+    "company": "Alpes Foods",
+    "location": "Grenoble",
+    "start": "2015-09",
+    "end": "2018-12",
+    "bullets": [
+     "Improved forecast accuracy from 68% to 84%."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Master's",
+    "field": "Logistics",
+    "institution": "EM Lyon Business School",
+    "start": "2013",
+    "end": "2015",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "APICS CPIM"
+  ],
+  "awards": [],
+  "languages": [
+   "French",
+   "English",
+   "Spanish"
+  ]
+ }
+}

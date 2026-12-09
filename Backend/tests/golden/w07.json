@@ -1,0 +1,65 @@
+{
+ "file": "w07.pdf",
+ "layout": "wild",
+ "split": "wild",
+ "expected": {
+  "basics": {
+   "name": "Camille Roy",
+   "email": "camille.roy@example.com",
+   "phone": "514-555-0177",
+   "location": "Montreal, QC",
+   "links": [],
+   "headline": "Senior Translator",
+   "summary": "Translator of legal and technical texts between French and English for more than ten years."
+  },
+  "skills": [
+   "SDL Trados",
+   "MemoQ",
+   "Editing",
+   "Terminology"
+  ],
+  "work": [
+   {
+    "position": "Senior Translator",
+    "company": "Lexica Language Services",
+    "location": "Montreal",
+    "start": "2017",
+    "end": "",
+    "bullets": [
+     "Translate 12,000 words a week for five law firms with a revision rate under two percent across all clients.",
+     "Trained six junior translators."
+    ]
+   },
+   {
+    "position": "Translator",
+    "company": "Federal Translation Bureau",
+    "location": "Ottawa",
+    "start": "2013",
+    "end": "2017",
+    "bullets": [
+     "Translated parliamentary reports under daily deadlines."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "B.A.",
+    "field": "Translation",
+    "institution": "Université de Montréal",
+    "start": "2010",
+    "end": "2013",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [],
+  "awards": [
+   "Translator of the Year 2021"
+  ],
+  "languages": [
+   "French",
+   "English",
+   "Spanish"
+  ]
+ }
+}

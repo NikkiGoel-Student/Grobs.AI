@@ -1,225 +1,177 @@
 import axios from 'axios';
 
-// Empty string = same origin (production build served behind the nginx /api proxy).
-// Unset = local backend for development.
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:8000';
+// Empty string = same origin (production build behind the nginx /api proxy). Unset = local backend.
+// 127.0.0.1, not localhost: on Windows localhost tries IPv6 first and adds seconds per connection.
+export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8000';
 
-const clearSession = () => {
-  localStorage.removeItem('token');
-  localStorage.removeItem('refresh_token');
-  localStorage.removeItem('user');
+const api = axios.create({ baseURL: API_URL });
+
+export const session = {
+  get token() { return localStorage.getItem('token'); },
+  save({ access_token, refresh_token }) {
+    localStorage.setItem('token', access_token);
+    if (refresh_token) localStorage.setItem('refresh_token', refresh_token);
+  },
+  clear() { ['token', 'refresh_token', 'user'].forEach((k) => localStorage.removeItem(k)); },
 };
 
-const redirectToLogin = () => {
-  if (window.location.pathname !== '/login') {
-    window.location.href = '/login';
-  }
-};
-
-// Single in-flight refresh shared by all requests that hit a 401 at the same time.
-// The backend rotates refresh tokens (each one is single-use), so parallel refreshes
-// would invalidate each other and log the user out.
-let refreshPromise = null;
-
-const api = axios.create({
-  baseURL: API_URL,
-  headers: {},
+api.interceptors.request.use((config) => {
+  if (session.token) config.headers.Authorization = `Bearer ${session.token}`;
+  return config;
 });
 
-// Add a request interceptor to attach the JWT token
-api.interceptors.request.use(
-  (config) => {
-    const token = localStorage.getItem('token');
-    if (token) {
-      if (!config.headers) {
-        config.headers = {};
-      }
-      config.headers.Authorization = `Bearer ${token}`;
+// One refresh shared by all requests that hit a 401 together: refresh tokens are single-use.
+let refreshing = null;
+export const refreshSession = () => {
+  const refresh_token = localStorage.getItem('refresh_token');
+  if (!refresh_token) return Promise.reject(new Error('no session'));
+  refreshing ??= axios.post(`${API_URL}/api/auth/refresh`, { refresh_token })
+    .then((r) => session.save(r.data)).finally(() => { refreshing = null; });
+  return refreshing;
+};
+
+api.interceptors.response.use((r) => r, async (error) => {
+  const { config, response } = error;
+  if (response?.status === 401 && config && !config._retry && !config.url.startsWith('/api/auth/token') && session.token) {
+    config._retry = true;
+    try {
+      await refreshSession();
+    } catch {
+      session.clear();
+      window.dispatchEvent(new Event('session-ended'));
+      throw error;
     }
-    return config;
-  },
-  (error) => {
-    return Promise.reject(error);
+    return api(config);
   }
-);
+  throw error;
+});
 
-// Add a response interceptor for global error handling and token refresh
-api.interceptors.response.use(
-  (response) => response,
-  async (error) => {
-    const originalRequest = error.config;
+/** A message the user can act on, from any API or network error. */
+export const errorText = (error, fallback = 'Something went wrong. Please try again.') => {
+  if (!error) return '';
+  const data = error.response?.data;
+  if (!error.response) return error.request ? 'The server cannot be reached. Check your connection and try again.' : (error.message || fallback);
+  const detail = data?.detail ?? data?.reason ?? data?.message;
+  if (Array.isArray(detail)) return detail.map((d) => `${(d.loc || []).slice(1).join(' › ')}: ${d.msg}`.replace(/^: /, '').replace('Value error, ', '')).join('. ');
+  if (detail && typeof detail === 'object') return detail.message || fallback;
+  return detail || fallback;
+};
 
-    // If the error is 401 and not already retried
-    if (error.response && error.response.status === 401 && originalRequest && !originalRequest._retry) {
-      if (originalRequest.url === '/api/auth/token' || originalRequest.url === '/api/auth/refresh') {
-        // If login or refresh failed, just logout
-        clearSession();
-        redirectToLogin();
-        return Promise.reject(error);
-      }
+const get = (url, params) => api.get(url, { params }).then((r) => r.data);
+const post = (url, body) => api.post(url, body).then((r) => r.data);
+const put = (url, body) => api.put(url, body).then((r) => r.data);
+const del = (url) => api.delete(url).then((r) => r.data);
 
-      originalRequest._retry = true;
-      const refreshToken = localStorage.getItem('refresh_token');
+export const auth = {
+  login: (email, password) => api.post('/api/auth/token', new URLSearchParams({ username: email, password })).then((r) => r.data),
+  register: (body) => post('/api/auth/register', body),
+  me: () => get('/api/auth/me'),
+  logout: () => { const t = localStorage.getItem('refresh_token'); return t ? post('/api/auth/logout', { refresh_token: t }).catch(() => {}) : Promise.resolve(); },
+  forgot: (email) => post('/api/auth/password-reset', { email }),
+  reset: (token, new_password) => post('/api/auth/password-reset/confirm', { token, new_password }),
+  verify: (token) => post('/api/auth/verify-email', { token }),
+  resend: () => post('/api/auth/verify-email/resend'),
+  changePassword: (old_password, new_password) => put('/api/auth/password', { old_password, new_password }),
+  deleteAccount: (password) => post('/api/auth/delete-account', { password }),
+};
 
-      if (refreshToken) {
-        try {
-          if (!refreshPromise) {
-            refreshPromise = authAPI.refreshToken(refreshToken)
-              .then((response) => {
-                const { access_token, refresh_token } = response.data;
-                localStorage.setItem('token', access_token);
-                // The old refresh token is now revoked server-side: keep the rotated one
-                if (refresh_token) {
-                  localStorage.setItem('refresh_token', refresh_token);
-                }
-                return access_token;
-              })
-              .finally(() => {
-                refreshPromise = null;
-              });
-          }
-          const accessToken = await refreshPromise;
-          originalRequest.headers.Authorization = `Bearer ${accessToken}`;
-          return api(originalRequest);
-        } catch (refreshError) {
-          clearSession();
-          redirectToLogin();
-          return Promise.reject(refreshError);
-        }
-      }
-    }
+export const users = {
+  profile: () => get('/api/users/me'),
+  saveProfile: (b) => put('/api/users/me', b),
+  dashboard: () => get('/api/users/me/dashboard'),
+  settings: () => get('/api/users/me/settings'),
+  saveSettings: (b) => put('/api/users/me/settings', b),
+  analytics: (time_range) => get('/api/analytics/user', { time_range }),
+};
 
-    return Promise.reject(error);
-  }
-);
-
-// Auth API calls
-export const authAPI = {
-  login: (username, password) => {
-    const params = new URLSearchParams();
-    params.append('username', username);
-    params.append('password', password);
-    return api.post('/api/auth/token', params, {
-      headers: { 'Content-Type': 'application/x-www-form-urlencoded' }
-    });
+export const resumes = {
+  list: () => get('/api/resumes'),
+  get: (id) => get(`/api/resumes/${id}`),
+  templates: () => get('/api/resumes/templates'),
+  create: (b) => post('/api/resumes', b),
+  update: (id, b) => put(`/api/resumes/${id}`, b),
+  confirm: (id, b) => post(`/api/resumes/${id}/confirm`, b),
+  remove: (id) => del(`/api/resumes/${id}`),
+  bulkRemove: (ids) => post('/api/resumes/bulk-delete', { ids }),
+  retry: (id) => post(`/api/resumes/${id}/retry`),
+  upload: (file, target_role, onProgress) => {
+    const form = new FormData();
+    form.append('file', file);
+    if (target_role) form.append('target_role', target_role);
+    return api.post('/api/resumes/upload', form, { onUploadProgress: (e) => onProgress?.(e.total ? e.loaded / e.total : 0) }).then((r) => r.data);
   },
-  register: (email, password, fullName = null) => api.post('/api/auth/register', { email, password, full_name: fullName }),
-  refreshToken: (refreshToken) => api.post('/api/auth/refresh', { refresh_token: refreshToken }),
-  logout: (refreshToken) => api.post('/api/auth/logout', { refresh_token: refreshToken }),
-  getCurrentUser: () => api.get('/api/auth/me'),
-  changePassword: (oldPassword, newPassword) => api.put('/api/auth/password', { old_password: oldPassword, new_password: newPassword }),
+  html: (id, template) => api.get(`/api/resumes/${id}/render`, { params: { template }, responseType: 'text' }).then((r) => r.data),
+  pdf: (id, template) => api.get(`/api/resumes/${id}/download.pdf`, { params: { template }, responseType: 'blob' })
+    .catch(async (e) => { if (e.response?.data instanceof Blob) e.response.data = JSON.parse(await e.response.data.text()); throw e; }),
+  file: (id) => api.get(`/api/resumes/${id}/file`, { responseType: 'blob' }).then((r) => r.data),
+  versions: (id) => get(`/api/resumes/${id}/versions`),
+  restore: (id, v) => post(`/api/resumes/${id}/versions/${v}/restore`),
+  score: (id) => get(`/api/resumes/${id}/score`),
+  suggestions: (id) => get(`/api/resumes/${id}/suggestions`),
+  match: (id, b) => post(`/api/resumes/${id}/match`, b),
+  tailor: (id, b) => post(`/api/resumes/${id}/tailor`, b),
+  rewrite: (id, bullets) => post(`/api/resumes/${id}/rewrite`, { bullets }),
 };
 
-// Users API calls
-export const usersAPI = {
-  getProfile: () => api.get('/api/users/me'),
-  updateProfile: (data) => api.put('/api/users/me', data),
-  getDashboardStats: () => api.get('/api/users/me/dashboard-stats'),
-  getSettings: () => api.get('/api/users/me/settings'),
-  updateSettings: (data) => api.put('/api/users/me/settings', data),
+export const jobs = {
+  search: (p) => get('/api/jobs/search', p),
+  get: (id) => get(`/api/jobs/${id}`),
+  recommended: (resume_id) => get('/api/jobs/recommendations', { resume_id, limit: 30 }),
+  countries: () => get('/api/jobs/countries'),
+  saved: () => get('/api/jobs/saved'),
+  save: (id) => post(`/api/jobs/${id}/save`),
+  unsave: (id) => del(`/api/jobs/${id}/save`),
 };
 
-// Resume API calls
-export const resumeAPI = {
-  getResumes: () => api.get('/api/resumes'),
-  getResume: (id) => api.get(`/api/resumes/${id}`),
-  createResume: (data) => api.post('/api/resumes', data),
-  updateResume: (id, data) => api.put(`/api/resumes/${id}`, data),
-  deleteResume: (id) => api.delete(`/api/resumes/${id}`),
-  deleteResumes: (ids) => api.post('/api/resumes/bulk-delete', { ids }),
-  uploadResume: (file, title, targetRole) => {
-    const formData = new FormData();
-    formData.append('file', file);
-    if (title) formData.append('title', title);
-    if (targetRole) formData.append('target_role', targetRole);
-    // Do NOT set Content-Type manually; Axios will handle it for FormData
-    return api.post('/api/resumes/upload', formData);
-  },
-  getResumeVersions: (id) => api.get(`/api/resumes/${id}/versions`),
-  downloadResume: (id) => api.get(`/api/resumes/${id}/download`, { responseType: 'blob' }),
-  getResumePreview: (id) => api.get(`/api/resumes/${id}/preview`),
-  getPipelineStatus: (id) => api.get(`/api/resumes/${id}/pipeline-status`),
-  processResumePipeline: (id) => api.post(`/api/resumes/${id}/process-pipeline`),
-  atsCheck: (id, jobDescription) => api.post(`/api/resumes/${id}/ats-check`, { job_description: jobDescription }),
-  optimizeResume: (id, optimizationType, jobDescription = "", jobId = null, saveAsNew = false) => 
-    api.post(`/api/resumes/${id}/optimize`, { 
-      optimization_type: optimizationType,
-      job_description: jobDescription,
-      job_id: jobId,
-      save_as_new: saveAsNew
-    }),
+export const applications = {
+  list: () => get('/api/applications'),
+  create: (b) => post('/api/applications', b),
+  update: (id, b) => put(`/api/applications/${id}`, b),
+  remove: (id) => del(`/api/applications/${id}`),
 };
 
-// Interview API calls
-export const interviewAPI = {
-  generateQuestions: (data) => api.post('/api/interview/questions', data),
-  createSession: (data) => api.post('/api/interview/sessions', data),
-  getSessions: (status, limit = 10) => {
-    const url = status ? `/api/interview/sessions?status=${status}&limit=${limit}` : `/api/interview/sessions?limit=${limit}`;
-    return api.get(url);
-  },
-  getSession: (id) => api.get(`/api/interview/sessions/${id}`),
-  getSessionQuestions: (id) => api.get(`/api/interview/sessions/${id}/questions`),
-  submitAnswer: (sessionId, data) => api.post(`/api/interview/sessions/${sessionId}/answer`, data),
-  getFeedback: (sessionId, questionId) => api.post(`/api/interview/sessions/${sessionId}/feedback/${questionId}`),
-  completeSession: (id) => api.post(`/api/interview/sessions/${id}/complete`),
-  deleteSession: (id) => api.delete(`/api/interview/sessions/${id}`),
+export const interview = {
+  questions: (p) => get('/api/interview/questions', p),
+  sessions: () => get('/api/interview/sessions'),
+  create: (b) => post('/api/interview/sessions', b),
+  get: (id) => get(`/api/interview/sessions/${id}`),
+  answer: (id, q, b) => post(`/api/interview/sessions/${id}/questions/${q}/answers`, b),
+  review: (id, a, b) => put(`/api/interview/sessions/${id}/answers/${a}/review`, b),
+  aiFeedback: (id, a) => post(`/api/interview/sessions/${id}/answers/${a}/ai-feedback`),
+  complete: (id) => post(`/api/interview/sessions/${id}/complete`),
+  reopen: (id) => post(`/api/interview/sessions/${id}/reopen`),
+  remove: (id) => del(`/api/interview/sessions/${id}`),
 };
 
-// Jobs API calls
-export const jobsAPI = {
-  getJobs: (skip = 0, limit = 50) => api.get(`/api/jobs?skip=${skip}&limit=${limit}`),
-  getJob: (id) => api.get(`/api/jobs/${id}`),
-  searchJobs: (query, limit = 50) => api.get(`/api/jobs/search?q=${encodeURIComponent(query)}&limit=${limit}`),
-  getJobRecommendations: (resumeId, limit = 10) => api.get(`/api/jobs/recommendations/match?resume_id=${resumeId}&limit=${limit}`),
-  getLiveJobRecommendations: (resumeId) => api.get(`/api/jobs/live/search?resume_id=${resumeId}`),
-  getSavedJobs: () => api.get('/api/jobs/saved'),
-  saveJob: (jobId) => api.post(`/api/jobs/saved/${jobId}`),
-  unsaveJob: (jobId) => api.delete(`/api/jobs/saved/${jobId}`),
+export const billing = {
+  plans: () => get('/api/subscriptions/plans'),
+  mine: () => get('/api/subscriptions/my'),
+  checkout: (plan) => post('/api/subscriptions/checkout', { plan }),
+  portal: () => post('/api/subscriptions/portal'),
 };
 
-export const applicationsAPI = {
-  getApplications: (statusFilter) => {
-    const url = statusFilter ? `/api/applications?status_filter=${statusFilter}` : '/api/applications';
-    return api.get(url);
-  },
-  getApplication: (id) => api.get(`/api/applications/${id}`),
-  createApplication: (data) => api.post('/api/applications', data),
-  updateApplication: (id, data) => api.put(`/api/applications/${id}`, data),
-  deleteApplication: (id) => api.delete(`/api/applications/${id}`),
-  getApplicationStats: () => api.get('/api/applications/stats/summary'),
+export const notifications = {
+  list: () => get('/api/notifications'),
+  read: (id) => put(`/api/notifications/${id}/read`),
+  readAll: () => put('/api/notifications/read-all'),
+  remove: (id) => del(`/api/notifications/${id}`),
 };
 
-// Analytics API calls
-export const analyticsAPI = {
-  getUserAnalytics: (timeRange = '30d') => api.get(`/api/analytics/user?time_range=${timeRange}`),
+export const calendar = {
+  list: () => get('/api/calendar/events'),
+  create: (b) => post('/api/calendar/events', b),
+  update: (id, b) => put(`/api/calendar/events/${id}`, b),
+  remove: (id) => del(`/api/calendar/events/${id}`),
 };
 
-// Evaluation API calls
-export const evaluationAPI = {
-  runEvaluation: () => api.post('/api/evaluation/run'),
+export const admin = {
+  overview: () => get('/api/admin/overview'),
+  health: () => get('/api/admin/health'),
+  users: (p) => get('/api/admin/users', p),
+  setActive: (id, action) => post(`/api/admin/users/${id}/${action}`),
+  resumes: (p) => get('/api/admin/resumes', p),
+  sources: () => get('/api/admin/job-sources'),
+  ingest: () => post('/api/admin/job-sources/ingest'),
 };
 
-// Notifications API calls
-export const notificationsAPI = {
-  getNotifications: () => api.get('/api/notifications'),
-  getUnreadCount: () => api.get('/api/notifications/unread-count'),
-  markAsRead: (id) => api.put(`/api/notifications/${id}/read`),
-  markAllAsRead: () => api.put('/api/notifications/read-all'),
-  deleteNotification: (id) => api.delete(`/api/notifications/${id}`),
-};
-
-// Admin API calls
-export const adminAPI = {
-  getStats: () => api.get('/api/admin/stats'),
-};
-
-// Calendar API calls
-export const calendarAPI = {
-  getEvents: () => api.get('/api/calendar/events'),
-  createEvent: (data) => api.post('/api/calendar/events', data),
-  updateEvent: (id, data) => api.put(`/api/calendar/events/${id}`, data),
-  deleteEvent: (id) => api.delete(`/api/calendar/events/${id}`),
-};
-
-export default api;
+export const ai = { status: () => get('/api/ai/status') };

@@ -1,0 +1,64 @@
+{
+ "file": "g14.pdf",
+ "layout": "titlefirst",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "James O'Connor",
+   "email": "james.oconnor@example.com",
+   "phone": "+353 85 123 4567",
+   "location": "Dublin, Ireland",
+   "links": [
+    "linkedin.com/in/jamesoconnor"
+   ],
+   "headline": "Sales Director",
+   "summary": "Sales leader who builds teams that sell complex software to enterprises."
+  },
+  "skills": [
+   "Salesforce",
+   "Negotiation",
+   "Account Management",
+   "Sales Strategy",
+   "Forecasting"
+  ],
+  "work": [
+   {
+    "position": "Sales Director",
+    "company": "Liffey Systems",
+    "location": "Dublin",
+    "start": "2018-05",
+    "end": "",
+    "bullets": [
+     "Grew annual revenue from EUR 6m to EUR 19m.",
+     "Hired and coached 22 account executives."
+    ]
+   },
+   {
+    "position": "Account Executive",
+    "company": "Shannon Data",
+    "location": "Limerick",
+    "start": "2012-02",
+    "end": "2018-04",
+    "bullets": [
+     "Exceeded quota for 22 of 24 quarters."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Bachelor of Commerce",
+    "field": "",
+    "institution": "University College Dublin",
+    "start": "2007",
+    "end": "2010",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [],
+  "awards": [
+   "President's Club 2015, 2016, 2017"
+  ],
+  "languages": []
+ }
+}

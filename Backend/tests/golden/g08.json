@@ -1,0 +1,70 @@
+{
+ "file": "g08.pdf",
+ "layout": "titlefirst",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Fatima Sheikh",
+   "email": "fatima.sheikh@example.com",
+   "phone": "+971 50 123 4567",
+   "location": "Dubai, UAE",
+   "links": [
+    "linkedin.com/in/fatimasheikh"
+   ],
+   "headline": "Senior Accountant",
+   "summary": "Accountant with nine years across audit, tax and month-end close."
+  },
+  "skills": [
+   "SAP",
+   "QuickBooks",
+   "Financial Reporting",
+   "Auditing",
+   "Taxation",
+   "Excel"
+  ],
+  "work": [
+   {
+    "position": "Senior Accountant",
+    "company": "Gulf Horizon Trading LLC",
+    "location": "Dubai",
+    "start": "2017-03",
+    "end": "",
+    "bullets": [
+     "Closed monthly books for three entities in four working days.",
+     "Recovered AED 620,000 in overdue receivables."
+    ]
+   },
+   {
+    "position": "Audit Associate",
+    "company": "Crescent & Co",
+    "location": "Karachi",
+    "start": "2014-01",
+    "end": "2017-02",
+    "bullets": [
+     "Led fieldwork on 22 statutory audits."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "B.Com",
+    "field": "Accounting",
+    "institution": "University of Karachi",
+    "start": "2009",
+    "end": "2013",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [
+   "ACCA Member",
+   "UAE VAT Compliance Diploma"
+  ],
+  "awards": [],
+  "languages": [
+   "English",
+   "Urdu",
+   "Arabic"
+  ]
+ }
+}

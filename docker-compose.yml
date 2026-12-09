@@ -12,7 +12,7 @@ x-backend-env: &backend-env
 
 services:
   db:
-    image: postgres:16-alpine
+    image: pgvector/pgvector:pg16
     restart: unless-stopped
     environment:
       POSTGRES_DB: grobsai
@@ -48,7 +48,7 @@ services:
       RUN_MIGRATIONS: "1"
     volumes:
       - uploads:/app/uploads
-      - chroma_data:/app/chroma_db
+      - models:/app/models
     depends_on:
       db:
         condition: service_healthy
@@ -72,7 +72,22 @@ services:
     # Shares uploaded files with the API (local storage provider)
     volumes:
       - uploads:/app/uploads
-      - chroma_data:/app/chroma_db
+      - models:/app/models
+    depends_on:
+      backend:
+        condition: service_healthy
+    healthcheck:
+      disable: true
+
+  beat:
+    # The schedule (job ingestion, reminders, stuck-run sweep). Exactly one instance.
+    image: grobsai-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *backend-env
+      RUN_MIGRATIONS: "0"
+    command: ["celery", "-A", "app.workers.celery_app:celery", "beat", "--loglevel=INFO", "--schedule=/tmp/celerybeat-schedule"]
     depends_on:
       backend:
         condition: service_healthy
@@ -95,4 +110,4 @@ volumes:
   postgres_data:
   redis_data:
   uploads:
-  chroma_data:
+  models:

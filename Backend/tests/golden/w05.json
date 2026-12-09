@@ -1,0 +1,69 @@
+{
+ "file": "w05.pdf",
+ "layout": "wild",
+ "split": "wild",
+ "expected": {
+  "basics": {
+   "name": "Yuki Tanaka",
+   "email": "yuki.tanaka@example.com",
+   "phone": "+81 90 1234 5678",
+   "location": "Tokyo, Japan",
+   "links": [],
+   "headline": "",
+   "summary": ""
+  },
+  "skills": [
+   "Rust",
+   "Swift",
+   "Python",
+   "NumPy",
+   "PyTorch",
+   "Git",
+   "Linux"
+  ],
+  "work": [
+   {
+    "position": "Software Engineer Intern",
+    "company": "Sakura Mobility",
+    "location": "",
+    "start": "2021-07",
+    "end": "2021-09",
+    "bullets": [
+     "Implemented a route planner in Rust that reduced the average trip time of 600 delivery bikes by eleven percent over a three month pilot in two wards."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "B.S.",
+    "field": "Information Science",
+    "institution": "Waseda University",
+    "start": "2018-04",
+    "end": "2022-03",
+    "score": "3.8/4.0"
+   }
+  ],
+  "projects": [
+   {
+    "name": "Kanji Trainer",
+    "technologies": "",
+    "bullets": [
+     "Recognises handwritten kanji on device with 97% accuracy."
+    ]
+   },
+   {
+    "name": "Train Delay Bot",
+    "technologies": "",
+    "bullets": [
+     "Posts delays for 12 lines to a chat channel."
+    ]
+   }
+  ],
+  "certificates": [],
+  "awards": [],
+  "languages": [
+   "Japanese",
+   "English"
+  ]
+ }
+}

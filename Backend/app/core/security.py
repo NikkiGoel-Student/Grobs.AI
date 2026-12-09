@@ -11,8 +11,9 @@ import hashlib
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, List
-from passlib.context import CryptContext
-from jose import JWTError, jwt, ExpiredSignatureError
+import bcrypt
+import jwt
+from jwt import PyJWTError
 from pydantic import BaseModel
 from dataclasses import dataclass
 
@@ -25,19 +26,22 @@ from app.core.exceptions import (
 )
 
 # Password hashing
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+# bcrypt reads at most 72 bytes; longer passwords are refused by the schemas, and truncated here as before.
 
 
 # ==================== Password Functions ====================
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """Verify a password against its hash."""
-    return pwd_context.verify(plain_password, hashed_password)
+    try:
+        return bcrypt.checkpw(plain_password.encode()[:72], hashed_password.encode())
+    except ValueError:
+        return False
 
 
 def get_password_hash(password: str) -> str:
     """Generate password hash."""
-    return pwd_context.hash(password)
+    return bcrypt.hashpw(password.encode()[:72], bcrypt.gensalt()).decode()
 
 
 def generate_strong_password(length: int = 16) -> str:
@@ -102,6 +106,7 @@ class TokenData(BaseModel):
     email: str | None = None
     token_type: str = "access"
     user_id: int | None = None
+    issued: float = 0
 
 
 class TokenPair(BaseModel):
@@ -232,6 +237,7 @@ def create_access_token(
     to_encode.update({
         "exp": expire,
         "token_type": "access",
+        "issued": datetime.now(timezone.utc).timestamp(),
         "jti": secrets.token_hex(16)  # Add unique ID for token uniqueness
     })
     encoded_jwt = jwt.encode(to_encode, SECRET_KEY, algorithm=ALGORITHM)
@@ -261,9 +267,9 @@ def decode_access_token(token: str) -> Optional[TokenData]:
         if _token_store.exists(_BLOCKLIST_PREFIX + _token_hash(token)):
             return None
 
-        return TokenData(email=email, token_type=token_type, user_id=payload.get("user_id"))
+        return TokenData(email=email, token_type=token_type, user_id=payload.get("user_id"), issued=payload.get("issued") or 0)
 
-    except (JWTError, ExpiredSignatureError):
+    except PyJWTError:
         return None
 
 
@@ -284,6 +290,7 @@ def create_refresh_token(data: dict) -> str:
     to_encode.update({
         "exp": expire,
         "token_type": "refresh",
+        "issued": datetime.now(timezone.utc).timestamp(),
         "jti": secrets.token_hex(16)  # Add unique ID for token uniqueness
     })
     encoded_jwt = jwt.encode(to_encode, REFRESH_SECRET_KEY, algorithm=ALGORITHM)
@@ -316,9 +323,9 @@ def decode_refresh_token(token: str) -> Optional[TokenData]:
         if not _token_store.exists(_REFRESH_PREFIX + _token_hash(token)):
             return None
 
-        return TokenData(email=email, token_type=token_type, user_id=payload.get("user_id"))
+        return TokenData(email=email, token_type=token_type, user_id=payload.get("user_id"), issued=payload.get("issued") or 0)
 
-    except (JWTError, ExpiredSignatureError):
+    except PyJWTError:
         return None
 
 
@@ -369,7 +376,7 @@ def rotate_refresh_token(old_token: str, data: dict) -> Optional[TokenPair]:
         # Create new token pair
         return create_token_pair(data)
 
-    except (JWTError, ExpiredSignatureError):
+    except PyJWTError:
         return None
 
 
@@ -475,7 +482,7 @@ def verify_password_reset_token(token: str, current_hashed_password: Optional[st
             if payload.get("pwd") != _password_fingerprint(current_hashed_password):
                 return None
         return payload.get("sub")
-    except (JWTError, ExpiredSignatureError):
+    except PyJWTError:
         return None
 
 
@@ -514,7 +521,7 @@ def verify_email_verification_token(token: str) -> Optional[str]:
         if payload.get("type") != "email_verification":
             return None
         return payload.get("sub")
-    except (JWTError, ExpiredSignatureError):
+    except PyJWTError:
         return None
 
 

@@ -1,24 +1,15 @@
 """
-AI status contract (ROADMAP F0.4; decisions D-007, D-013).
+AI status contract (D-007, D-013). Every AI call returns a real model result or raises an AIError;
+callers turn the error into an explicit response with `unavailable_payload()`.
 
-Every AI call either returns a real model result or raises an AIError. There are no placeholder
-replies and no rule-based results disguised as AI output. Callers turn an AIError into an explicit
-response with `unavailable_payload()` so the UI can tell the user what happened.
-
-- AIUnavailableError: no AI provider is configured (the normal state until Phase AI).
-- AIFailedError: a provider is configured but every attempt failed (timeout, quota, bad output).
-
-The Anthropic client itself arrives in Phase AI (AI.1) behind this same contract.
+The only file that imports the `anthropic` SDK is app/ai/client.py.
 """
 from __future__ import annotations
 
 from enum import Enum
 from typing import Any, Dict, Optional
 
-UNAVAILABLE_REASON = (
-    "AI features are not enabled yet. This feature needs an AI provider, "
-    "which will be added in a later release."
-)
+UNAVAILABLE_REASON = "AI features are not enabled yet. This feature needs an AI provider, which will be added in a later release."
 FAILED_REASON = "The AI service could not complete this request. Please try again in a moment."
 
 
@@ -50,15 +41,24 @@ class AIFailedError(AIError):
 
 
 def available() -> bool:
-    """True when at least one AI provider is configured with a key."""
-    from app.services.llm_service import llm_service
-    return llm_service.has_provider()
+    """True when the AI provider is configured with a key."""
+    from app.core.config import settings
+    return bool(settings.ANTHROPIC_API_KEY)
 
 
 def require_available() -> None:
-    """Raise AIUnavailableError when no provider is configured."""
     if not available():
         raise AIUnavailableError()
+
+
+def gateway():
+    """
+    The gateway module (`app.ai.client`), after checking that AI is configured. Importing the SDK takes
+    seconds, so it is never imported when AI is off (Q7.2); when AI is on, the API imports it at startup.
+    """
+    require_available()
+    from app.ai import client
+    return client
 
 
 def unavailable_payload(error: AIError, feature: str, **extra: Any) -> Dict[str, Any]:

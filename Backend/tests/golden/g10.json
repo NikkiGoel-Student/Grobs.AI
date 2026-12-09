@@ -1,0 +1,75 @@
+{
+ "file": "g10.docx",
+ "layout": "docx",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Ananya Iyer",
+   "email": "ananya.iyer@example.com",
+   "phone": "+91 97890 22110",
+   "location": "Chennai, India",
+   "links": [
+    "linkedin.com/in/ananyaiyer"
+   ],
+   "headline": "HR Business Partner",
+   "summary": "HR partner supporting engineering teams of up to 300 people."
+  },
+  "skills": [
+   "Recruitment",
+   "Employee Relations",
+   "Performance Management",
+   "Workday",
+   "Onboarding"
+  ],
+  "work": [
+   {
+    "position": "HR Business Partner",
+    "company": "Coromandel Software",
+    "location": "Chennai",
+    "start": "2019-11",
+    "end": "",
+    "bullets": [
+     "Reduced attrition from 22% to 13% in two years.",
+     "Closed 140 engineering roles."
+    ]
+   },
+   {
+    "position": "HR Executive",
+    "company": "Deccan Motors",
+    "location": "Hyderabad",
+    "start": "2016-06",
+    "end": "2019-10",
+    "bullets": [
+     "Ran onboarding for 400 new joiners."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "MBA",
+    "field": "Human Resources",
+    "institution": "Loyola Institute of Business Administration",
+    "start": "2014",
+    "end": "2016",
+    "score": ""
+   },
+   {
+    "degree": "B.A.",
+    "field": "Psychology",
+    "institution": "Madras Christian College",
+    "start": "2011",
+    "end": "2014",
+    "score": ""
+   }
+  ],
+  "projects": [],
+  "certificates": [],
+  "awards": [
+   "Best HR Initiative Award 2021"
+  ],
+  "languages": [
+   "English",
+   "Tamil"
+  ]
+ }
+}

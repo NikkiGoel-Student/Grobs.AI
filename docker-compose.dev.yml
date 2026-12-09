@@ -38,6 +38,13 @@ services:
       timeout: 3s
       retries: 10
 
+  pdf:
+    # WeasyPrint for machines without Pango (Windows). Backend/.env: PDF_RENDER_URL=http://127.0.0.1:8090/
+    build: ./Backend/pdf_service
+    image: grobsai-pdf-dev
+    ports:
+      - "127.0.0.1:8090:8090"
+
 volumes:
   dev_postgres_data:
   dev_redis_data:

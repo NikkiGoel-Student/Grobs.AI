@@ -1,0 +1,73 @@
+{
+ "file": "g09.pdf",
+ "layout": "sidebar",
+ "split": "dev",
+ "expected": {
+  "basics": {
+   "name": "Daniel Brooks",
+   "email": "daniel.brooks@example.com",
+   "phone": "(312) 555-0174",
+   "location": "Chicago, IL",
+   "links": [
+    "github.com/dbrooks"
+   ],
+   "headline": "Frontend Developer",
+   "summary": "Frontend developer who cares about performance budgets and accessibility."
+  },
+  "skills": [
+   "React",
+   "TypeScript",
+   "JavaScript",
+   "Next.js",
+   "Tailwind CSS",
+   "Jest",
+   "Cypress",
+   "GraphQL"
+  ],
+  "work": [
+   {
+    "position": "Frontend Developer",
+    "company": "Lakeside Digital",
+    "location": "Chicago, IL",
+    "start": "2020-02",
+    "end": "",
+    "bullets": [
+     "Rebuilt the storefront in Next.js and improved LCP from 4.8s to 1.9s.",
+     "Raised unit test coverage from 20% to 78%."
+    ]
+   },
+   {
+    "position": "Web Developer",
+    "company": "Prairie Interactive",
+    "location": "Naperville, IL",
+    "start": "2017-06",
+    "end": "2020-01",
+    "bullets": [
+     "Shipped 25 marketing sites for local businesses."
+    ]
+   }
+  ],
+  "education": [
+   {
+    "degree": "Associate of Applied Science",
+    "field": "Web Development",
+    "institution": "College of DuPage",
+    "start": "2015",
+    "end": "2017",
+    "score": ""
+   }
+  ],
+  "projects": [
+   {
+    "name": "Budget Buddy",
+    "technologies": "React, Firebase",
+    "bullets": [
+     "A budgeting app with 2,000 monthly users."
+    ]
+   }
+  ],
+  "certificates": [],
+  "awards": [],
+  "languages": []
+ }
+}
